@@ -10,7 +10,6 @@ import { Industries } from "@/components/sections/Industries";
 import { HowWeBuild } from "@/components/sections/HowWeBuild";
 import { Demos } from "@/components/sections/Demos";
 import { Approach } from "@/components/sections/Approach";
-import { Team } from "@/components/sections/Team";
 import { Contact } from "@/components/sections/Contact";
 
 export const metadata: Metadata = {
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
   title: { absolute: `${site.name} · ${site.tagline}` },
 };
 
-/** Homepage: ten sections telling one story (separate departments → one connected system, configured per business). */
+/** Homepage: nine sections telling one story (separate departments → one connected system, configured per business). */
 export default function HomePage() {
   return (
     <>
@@ -31,7 +30,6 @@ export default function HomePage() {
         <HowWeBuild />
         <Demos />
         <Approach />
-        <Team />
         <Contact />
       </main>
       <JsonLd data={localBusinessJsonLd()} />

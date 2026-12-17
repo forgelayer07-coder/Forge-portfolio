@@ -19,8 +19,8 @@ export const site = {
   phoneDisplay: "+91 00000 00000",
   /** PLACEHOLDER */
   phoneHref: "tel:+910000000000",
-  /** PLACEHOLDER: a business address on our own domain, never a personal Gmail. */
-  email: "hello@forgelayer.example",
+  /** Contact email address. */
+  email: "forgelayer07@gmail.com",
   /** PLACEHOLDER: booking link (Cal.com, Google Calendar appointment page...). Until then it points at the form. */
   bookingUrl: "/contact/",
   /** PLACEHOLDER: the demo apps run on demo.<our-domain>, linked, never embedded. */
@@ -41,13 +41,12 @@ export interface NavLink {
   label: string;
 }
 
-/** Desktop nav (plan: Solutions, Industries, Demos, Approach, Team + "Book a visit"). Hash links work from every page. */
+/** Desktop nav (Solutions, Industries, Demos, Approach + "Book a visit"). Hash links work from every page. */
 export const NAV: readonly NavLink[] = [
   { href: "/#solutions", label: "Solutions" },
   { href: "/#industries", label: "Industries" },
   { href: "/#demos", label: "Demos" },
   { href: "/#approach", label: "Approach" },
-  { href: "/#team", label: "Team" },
 ];
 
 /** Mobile sheet adds How we build and Contact. */
@@ -57,7 +56,6 @@ export const MOBILE_NAV: readonly NavLink[] = [
   { href: "/#platform", label: "How we build" },
   { href: "/#demos", label: "Demos" },
   { href: "/#approach", label: "Approach" },
-  { href: "/#team", label: "Team" },
   { href: "/#contact", label: "Contact" },
 ];
 
@@ -67,7 +65,6 @@ export const FOOTER_EXPLORE: readonly NavLink[] = [
   { href: "/#platform", label: "How we build" },
   { href: "/demos/", label: "Demos" },
   { href: "/#approach", label: "Approach" },
-  { href: "/#team", label: "Team" },
 ];
 
 export const FOOTER_LEGAL: readonly NavLink[] = [

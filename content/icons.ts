@@ -12,7 +12,6 @@ export const ICONS = {
   code: { vb: "0 0 44 44", body: '<path d="m15 14-8 8 8 8M29 14l8 8-8 8M25 10l-6 24"/>' },
   auto: { vb: "0 0 44 44", body: '<path d="M24 5 11 25h10l-2 14 13-20H22z"/>' },
   dash: { vb: "0 0 44 44", body: '<rect x="6" y="6" width="32" height="32" rx="3"/><path d="M14 30v-8M22 30V14M30 30v-12"/>' },
-  person: { vb: "0 0 64 64", body: '<circle cx="32" cy="24" r="10"/><path d="M14 54c2-10 9-16 18-16s16 6 18 16"/>' },
   // module icons, 24 box
   m_sales: { vb: "0 0 24 24", body: '<path d="M4 18 10 12l4 4 6-8"/><path d="M15 8h5v5"/>' },
   m_purchase: { vb: "0 0 24 24", body: '<path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/>' },

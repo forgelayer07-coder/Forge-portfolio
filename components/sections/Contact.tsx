@@ -31,7 +31,7 @@ export function Contact() {
               </li>
             ))}
           </ul>
-          <p className="placeholder-note">Phone, email and booking link are placeholders until the domain and numbers are final.</p>
+          <p className="placeholder-note">Phone and booking link are placeholders until the domain and numbers are final.</p>
         </div>
         <ContactForm />
       </div>

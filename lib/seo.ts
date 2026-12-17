@@ -29,7 +29,7 @@ const address = {
   addressCountry: site.country,
 };
 
-/** LocalBusiness JSON-LD for the homepage (plan). Phone and email are left out while they are placeholders. */
+/** LocalBusiness JSON-LD for the homepage (plan). Phone is left out while it is a placeholder. */
 export function localBusinessJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -41,7 +41,8 @@ export function localBusinessJsonLd() {
     slogan: site.tagline,
     address,
     areaServed: [{ "@type": "State", name: "Tamil Nadu" }, { "@type": "Country", name: "India" }],
-    ...(site.contactIsPlaceholder ? {} : { telephone: site.phoneDisplay, email: site.email }),
+    email: site.email,
+    ...(site.contactIsPlaceholder ? {} : { telephone: site.phoneDisplay }),
   };
 }
 
