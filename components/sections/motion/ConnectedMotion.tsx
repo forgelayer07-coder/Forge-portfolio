@@ -114,8 +114,14 @@ export function ConnectedMotion() {
     ro.observe(map);
     document.fonts?.ready.then(layout);
 
-    // Hover (mouse) or keyboard focus: the card's link lights and the hub explains what the module shares.
+    // Hover (mouse), keyboard focus, or tap (touch): the card's link lights and the hub explains what the module shares.
+    let active = -1;
     const enter = (i: number) => {
+      if (active !== -1 && active !== i) {
+        links[active]?.classList.remove("hot");
+        depts[active]?.classList.remove("hot");
+      }
+      active = i;
       links[i]?.classList.add("hot");
       depts[i].classList.add("hot");
       hubName.textContent = MODULES.find((m) => m.key === depts[i].dataset.k)?.label ?? "";
@@ -124,17 +130,32 @@ export function ConnectedMotion() {
     const leave = (i: number) => {
       links[i]?.classList.remove("hot");
       depts[i].classList.remove("hot");
+      if (active === i) active = -1;
       hubName.textContent = CORE.label;
       hubLine.textContent = CORE.line;
     };
     const offs = depts.flatMap((d, i) => {
-      const on = () => enter(i);
-      const off = () => leave(i);
+      const on = (e: PointerEvent) => e.pointerType === "mouse" && enter(i);
+      const off = (e: PointerEvent) => e.pointerType === "mouse" && leave(i);
+      const onFocus = () => enter(i);
+      const offFocus = () => leave(i);
+      const tap = (e: MouseEvent) => {
+        if ((e as PointerEvent).pointerType === "mouse") return;
+        if (active === i) leave(i);
+        else enter(i);
+      };
       d.addEventListener("pointerenter", on);
       d.addEventListener("pointerleave", off);
-      d.addEventListener("focus", on);
-      d.addEventListener("blur", off);
-      return [() => d.removeEventListener("pointerenter", on), () => d.removeEventListener("pointerleave", off), () => d.removeEventListener("focus", on), () => d.removeEventListener("blur", off)];
+      d.addEventListener("click", tap);
+      d.addEventListener("focus", onFocus);
+      d.addEventListener("blur", offFocus);
+      return [
+        () => d.removeEventListener("pointerenter", on),
+        () => d.removeEventListener("pointerleave", off),
+        () => d.removeEventListener("click", tap),
+        () => d.removeEventListener("focus", onFocus),
+        () => d.removeEventListener("blur", offFocus),
+      ];
     });
 
     let cleanupTier = () => {};

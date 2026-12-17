@@ -7,14 +7,14 @@ import { sceneState, trackPointer } from "@/lib/scroll-state";
 import { clamp, damp, DAMP, heroExplode } from "@/lib/motion";
 
 /**
- * Hero pin (Full): ScrollTrigger gives raw progress through the 280vh track (180vh pinned); the ticker damps it
- * and writes sceneState.hero.progress for the engine, and drives the board HUD, board tilt, cursor glow and hint.
+ * Hero motion: ScrollTrigger gives raw progress through the hero track (280vh pinned on Full, normal scroll on Lite);
+ * the ticker damps it and writes sceneState.hero.progress for the engine, and drives the board HUD, tilt and glow.
  */
 export function HeroMotion() {
   const tier = useTier();
 
   useEffect(() => {
-    if (tier !== "full") {
+    if (tier === null || tier === "calm") {
       sceneState.hero.progress = 0;
       return;
     }
@@ -62,7 +62,13 @@ export function HeroMotion() {
       hint.style.opacity = clamp(1 - p * 12).toFixed(2);
     };
     const stop = withGsap(({ gsap, ScrollTrigger }) => {
-      const st = ScrollTrigger.create({ trigger: track, start: "top top", end: "bottom bottom", onUpdate: (s) => (raw = s.progress), onRefresh: (s) => (raw = s.progress) });
+      const st = ScrollTrigger.create({
+        trigger: track,
+        start: "top top",
+        end: tier === "full" ? "bottom bottom" : "bottom top",
+        onUpdate: (s) => (raw = s.progress),
+        onRefresh: (s) => (raw = s.progress),
+      });
       raw = st.progress;
       gsap.ticker.add(tick);
       return () => {

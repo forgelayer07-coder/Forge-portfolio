@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTier } from "@/lib/useTier";
+import { hasWebGL2 } from "@/lib/tier";
 import { CORE_TEETH, MODULE_TEETH, gearPath, pitchRadius, ringGear, slotAngleSvg } from "@/lib/gear";
 import { CORE, MODULES } from "@/content/engine";
 import type { EngineLive } from "@/components/three/engineKit";
@@ -73,7 +74,7 @@ export function HeroEngineSlot() {
   const live = useRef<EngineLive>({ visible: true, w: 0, h: 0, tags: [] });
   const [ready, setReady] = useState(false);
   const [off, setOff] = useState(false);
-  const want3d = tier === "full" && !off;
+  const want3d = tier !== null && tier !== "calm" && !off && (tier === "full" || hasWebGL2());
   const onReady = useCallback(() => setReady(true), []);
 
   // adjust state during render: leaving Full resets the swap

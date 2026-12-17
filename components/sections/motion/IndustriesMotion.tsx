@@ -92,7 +92,7 @@ export function IndustriesMotion() {
           track(el!.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: OUT, fill: "forwards" }));
         }, () => {}),
       );
-      const flip = tier === "full";
+      const flip = true;
       mods.forEach((m, k) => {
         const label = m.querySelector(".mod-name")!;
         m.classList.remove("lit");

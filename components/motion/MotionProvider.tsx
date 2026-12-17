@@ -181,9 +181,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [tier]);
 
-  // Pinned sections depend on final font metrics and on each route's layout.
+  // ScrollTrigger sections depend on final font metrics and on each route's layout.
   useEffect(() => {
-    if (tier !== "full") return;
+    if (tier === null || tier === "calm") return;
     return withGsap(({ ScrollTrigger }) => {
       const id = requestAnimationFrame(() => ScrollTrigger.refresh());
       document.fonts?.ready.then(() => ScrollTrigger.refresh());

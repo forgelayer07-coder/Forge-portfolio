@@ -9,7 +9,7 @@ import { clamp, damp, easeOut } from "@/lib/motion";
 /**
  * Scroll-linked details (prototype tick loop): progress bar, marquee offset + velocity skew, demo window
  * rising from a 3D tilt, approach rail + lit steps, parallax letters, contact headline scale, footer wordmark
- * fill. Full: one GSAP ticker callback with cached measurements. Lite/Calm: final static values.
+ * fill. Full/Lite: one GSAP ticker callback with cached measurements. Calm: final static values.
  */
 export function ScrollFx() {
   const tier = useTier();
@@ -29,7 +29,7 @@ export function ScrollFx() {
     const letters = Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]"));
     const docH = () => document.documentElement.scrollHeight - innerHeight;
 
-    if (tier !== "full") {
+    if (tier === "calm") {
       rail?.style.setProperty("--fill", "1");
       stepEls.forEach((s) => s.classList.add("lit"));
       app?.style.setProperty("--rise", "1");
