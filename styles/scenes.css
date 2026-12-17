@@ -1,0 +1,13 @@
+/* 3D scenes (shared canvas, hero engine, industries engine, plate stack) and their posters. */
+
+/* Stacking contract for the shared canvas (fixed, z-index 0, first child of body): decorative layers that sit
+   behind a 3D view go to z-index -1; content above it is positioned and comes later in the DOM. */
+.hero::before, .hero::after { z-index: -1; }
+
+/* Hero: drei View box (the canvas draws here), tag overlay, poster swap */
+.engine-view { position: absolute; inset: -10% -14%; pointer-events: none; } /* = VIEW_PAD in components/three/engineKit.ts */
+.engine-tags { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+.engine-tags .gtag { left: 0; top: 0; transform: translate(-50%, -50%); will-change: transform, opacity; }
+.gear-stage.is-3d .engine-tags { visibility: visible; }
+.gear-stage .rig { transition: opacity .6s var(--ease-out, ease-out); }
+.gear-stage.is-3d .rig { opacity: 0; }
