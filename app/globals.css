@@ -3,6 +3,8 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
+/* crm-demo/ is a separate app with its own styles: keep its classes out of the website's CSS. */
+@source not "../crm-demo";
 
 @import "../styles/site.css";
 @import "../styles/scenes.css";

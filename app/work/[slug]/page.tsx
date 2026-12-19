@@ -5,7 +5,7 @@ import { SmartLink } from "@/components/SmartLink";
 import { PageHero } from "@/components/pages/PageHero";
 import { DEMOS, demoBySlug } from "@/content/demos";
 import { solutionBySlug } from "@/content/solutions";
-import { site } from "@/content/site";
+import { demoLive } from "@/content/site";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -18,9 +18,6 @@ export async function generateMetadata({ params }: Props) {
   if (!d) return {};
   return pageMetadata({ title: `${d.title}: concept demo walkthrough`, description: d.problem, path: `/work/${d.slug}/` });
 }
-
-/** demo.* stays a placeholder until the demo apps are deployed; until then the button points to contact. */
-const demoLive = !site.demoBaseUrl.includes(".example");
 
 /** Case study per demo (plan): problem → what the user does → what it automates → what management sees → what it replaces. */
 export default async function WorkPage({ params }: Props) {

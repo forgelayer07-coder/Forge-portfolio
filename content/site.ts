@@ -23,12 +23,19 @@ export const site = {
   email: "forgelayer07@gmail.com",
   /** PLACEHOLDER: booking link (Cal.com, Google Calendar appointment page...). Until then it points at the form. */
   bookingUrl: "/contact/",
-  /** PLACEHOLDER: the demo apps run on demo.<our-domain>, linked, never embedded. */
-  demoBaseUrl: "https://demo.forgelayer.example",
+  /**
+   * Where the CRM demo app (crm-demo/ in this repo) is deployed: linked, never embedded.
+   * Set NEXT_PUBLIC_DEMO_URL on the host (e.g. https://demo.forgelayer.in). Until then the demo buttons
+   * say "Ask for an early look" instead of pointing at a dead address.
+   */
+  demoBaseUrl: (process.env.NEXT_PUBLIC_DEMO_URL || "https://demo.forgelayer.example").replace(/\/+$/, ""),
   /** True while contact details above are placeholders: hides phone/email from structured data. */
   contactIsPlaceholder: true,
   year: 2026,
 } as const;
+
+/** True once a real demo address is set (see demoBaseUrl). */
+export const demoLive = !site.demoBaseUrl.includes(".example");
 
 /** WhatsApp deep link with a pre-filled first line naming the page (plan: contact paths). */
 export function waLink(page?: string): string {

@@ -49,7 +49,8 @@ export const DEMOS: readonly Demo[] = [
     automates: "Follow-up reminders, quotation numbering, the order created from a won deal, and the pipeline totals.",
     replaces: "The enquiry diary, the follow-up list kept in someone's head, and the weekly sales call to ask what is pending.",
     solution: "crm",
-    url: `${site.demoBaseUrl}/sales`,
+    // The CRM demo app serves the whole demo from its root; visitors pick their industry there.
+    url: `${site.demoBaseUrl}/`,
   },
   {
     slug: "inventory-orders",

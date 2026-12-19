@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { SplitHeading } from "@/components/SplitHeading";
 import { DEMOS, PIPELINE_PREVIEW, type Demo } from "@/content/demos";
+import { demoLive } from "@/content/site";
 
 function DemoTags({ d }: { d: Demo }) {
   return (
@@ -52,9 +53,15 @@ export function Demos() {
               <b>Management sees</b> {a.sees}
             </p>
             <div className="cta-row">
-              <a className="btn btn-signal mag" href={a.url} target="_blank" rel="noopener">
-                Open demo as guest
-              </a>
+              {demoLive ? (
+                <a className="btn btn-signal mag" href={a.url} target="_blank" rel="noopener">
+                  Open demo as guest
+                </a>
+              ) : (
+                <a className="btn btn-signal mag" href="/#contact">
+                  Ask for an early look
+                </a>
+              )}
               <a className="btn btn-ghost" href={`/work/${a.slug}/`}>
                 Read the walkthrough
               </a>
