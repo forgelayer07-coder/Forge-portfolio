@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The CRM demo is its own app with its own lint config (crm-demo/eslint.config.mjs).
+    "crm-demo/**",
   ]),
 ]);
 

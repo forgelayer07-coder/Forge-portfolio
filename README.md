@@ -42,6 +42,25 @@ styles/                   site.css (ported from the prototype) + scenes / pages 
 functions/api/enquiry.ts  Cloudflare Pages Function: validates and emails enquiries via Resend
 ```
 
+## CRM demo app (`crm-demo/`)
+
+The interactive CRM that Demo A links to is a separate Next.js app in `crm-demo/`, with its own
+`package.json`, checks and README. It runs entirely in the visitor's browser on fictional data, so it
+deploys as plain static files. The website's own build, lint and type-check ignore that folder.
+
+Deploy it as a **second project** on the same host, from this same repo:
+
+| Setting | Value |
+|---|---|
+| Root directory | `crm-demo` |
+| Build command | `npm run build` |
+| Output folder | `out` (Vercel detects it) |
+| Environment variable | `NEXT_PUBLIC_WEBSITE_URL` = this website's address ("Back to website") |
+
+Then set `NEXT_PUBLIC_DEMO_URL` on **this website's** project to the CRM's address and redeploy.
+`?industry=<slug>` opens the CRM in a given industry, using the same slugs as `content/industries.ts`
+(e.g. `/?industry=healthcare`).
+
 ## 3D notes (for the 3D/animation teammate)
 
 - **One WebGL context.** `components/three/Stage.tsx` is a fixed, transparent canvas behind the page (Full tier only, loaded when the browser is idle). A section adds 3D by rendering a drei `<View>` inside its box; the view draws there through a scissor and is skipped when off screen. Put the camera and lights inside each View.
@@ -89,7 +108,7 @@ Placeholders still in the code, mostly in `content/site.ts`:
 - [ ] Domain: `site.url` (`https://forgelayer.example`) is used for canonicals, the sitemap and OG URLs
 - [ ] WhatsApp number (`910000000000`), phone, email; then set `contactIsPlaceholder: false` so they appear in the JSON-LD
 - [ ] Booking link (`bookingUrl`, now `/contact/`)
-- [ ] Demo URLs (`demoBaseUrl`); demo walkthrough pages switch to "Open demo" automatically once it is not `.example`
+- [ ] Demo URL: set `NEXT_PUBLIC_DEMO_URL` on the host to the deployed CRM demo (see "CRM demo app" below). Demo A's buttons switch from "Ask for an early look" to "Open demo as guest" automatically.
 - [ ] Team: names, photos and LinkedIn links in `content/team.ts`
 - [ ] Privacy and terms (`app/privacy/page.tsx`): draft, have it reviewed
 - [ ] Resend domain verification and the three variables above; send a test enquiry
