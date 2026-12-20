@@ -1,8 +1,11 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  CalendarClock, Check, ChevronRight, Ellipsis, Flag, Mail, Phone, Plus, RotateCcw, UserRoundCog, X, CircleX, Zap, FileText,
+  CalendarClock, Check, ChevronRight, Ellipsis, Flag, Mail, Phone, Plus, RotateCcw, UserRoundCog, X, CircleX, Zap, FileText, ShoppingBag,
 } from "lucide-react";
+import { orderFromDeal } from "@/domain/erp/commands";
+import { orderForDeal, orderView } from "@/domain/erp/selectors";
+import { OrderTracker } from "../ops/bits";
 import { useMemo, useState, type MouseEvent } from "react";
 import { completeActivity, moveStage, rescheduleActivity, settlePromise, snoozeOptions, updateDeal } from "@/domain/commands";
 import { fmtDate, fmtDateLong, relDay } from "@/domain/dates";
@@ -170,6 +173,7 @@ export function DealPanel({ id }: { id: string }) {
         <div className="border-b border-line px-5 py-4">
           <StageStepper deal={deal} bp={bp} onPick={pick} />
         </div>
+        {deal.stage === "won" && data.erp && <DealOrder dealId={deal.id} />}
 
         {/* next step */}
         <div className="px-5 pt-4">
@@ -504,5 +508,40 @@ function EditDeal({ dealId, rev, title, value, closeAt, onDone }: { dealId: stri
         </div>
       </div>
     </motion.form>
+  );
+}
+
+/** A won deal is a sales order in Operations: where it is now, one click away */
+function DealOrder({ dealId }: { dealId: string }) {
+  const data = useData();
+  const now = useNow();
+  const act = useAct();
+  const { openDoc } = useNav();
+  const so = orderForDeal(data.erp, dealId);
+  const v = useMemo(() => (so ? orderView(data, so, now) : null), [data, so, now]);
+  return (
+    <div className="border-b border-line px-5 py-3.5">
+      {v ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <ShoppingBag className="size-4 text-muted" />
+          <span className="text-[12.5px] font-semibold text-ink">{v.so.number}</span>
+          <span className="min-w-0 flex-1">
+            {v.so.status === "cancelled" ? <Badge>Cancelled</Badge> : <OrderTracker steps={v.steps} variant="compact" />}
+          </span>
+          {v.late && <Badge tone="warn">{v.lateDays}d late</Badge>}
+          <Button size="xs" variant="secondary" onClick={() => openDoc(v.so.number)}>
+            Open order
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 text-[12.5px] text-muted">
+          <ShoppingBag className="size-4" />
+          <span className="flex-1">No sales order yet for this won deal.</span>
+          <Button size="xs" variant="secondary" onClick={() => act(orderFromDeal, { dealId })}>
+            Open the sales order
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

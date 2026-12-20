@@ -10,13 +10,16 @@
  * Money is always integer paise (₹1 = 100 paise). Dates are epoch milliseconds; keys that hold a date end in "At".
  */
 
+import type { ErpData } from "./erp/types";
+
 export type Id = string;
 /** Integer paise. Never a float rupee amount. */
 export type Paise = number;
 /** Epoch milliseconds. */
 export type Millis = number;
 
-export type Role = "owner" | "manager" | "exec" | "ops";
+/** Sales roles (CRM) and operations roles (ERP). The director ("owner") spans both. */
+export type Role = "owner" | "manager" | "exec" | "ops" | "store" | "purchase" | "production" | "qc" | "accounts";
 
 export interface User {
   id: Id;
@@ -225,6 +228,36 @@ export type FactKind =
   | "quote.issued"
   | "quote.revised"
   | "product.updated"
+  // operations (ERP): one ledger for the whole business
+  | "so.created"
+  | "so.cancelled"
+  | "so.hold_released"
+  | "wo.planned"
+  | "wo.started"
+  | "wo.stage"
+  | "wo.completed"
+  | "wo.rework"
+  | "wo.cancelled"
+  | "qc.created"
+  | "qc.passed"
+  | "qc.rejected"
+  | "po.created"
+  | "po.approval_requested"
+  | "po.approved"
+  | "po.rejected"
+  | "po.cancelled"
+  | "grn.received"
+  | "stock.adjust_requested"
+  | "stock.adjusted"
+  | "stock.adjust_rejected"
+  | "ship.packed"
+  | "ship.dispatched"
+  | "ship.checkpoint"
+  | "ship.delivered"
+  | "invoice.issued"
+  | "invoice.exported"
+  | "payment.received"
+  | "payment.applied"
   | "undo";
 
 /** Ledger entry. Append-only. */
@@ -233,7 +266,9 @@ export interface Fact {
   at: Millis;
   actorId: Id | "automation" | "system";
   kind: FactKind;
-  entity: "workspace" | "deal" | "activity" | "promise" | "quote" | "product";
+  entity:
+    | "workspace" | "deal" | "activity" | "promise" | "quote" | "product"
+    | "so" | "wo" | "qc" | "po" | "grn" | "stock" | "shipment" | "invoice" | "payment";
   entityId: Id;
   dealId: Id | null;
   summary: string;
@@ -251,7 +286,8 @@ export interface Workspace {
 }
 
 export interface CrmData {
-  version: 1;
+  /** 2: operations (ERP) added. Older saved workspaces are migrated on load. */
+  version: 2;
   workspace: Workspace;
   users: User[];
   accounts: Account[];
@@ -262,4 +298,6 @@ export interface CrmData {
   commitments: Commitment[];
   quotes: Quote[];
   facts: Fact[];
+  /** Operations (ERP) data. null for industries whose blueprint has no operations modules. */
+  erp: ErpData | null;
 }

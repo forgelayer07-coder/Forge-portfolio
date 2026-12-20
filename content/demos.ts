@@ -56,7 +56,7 @@ export const DEMOS: readonly Demo[] = [
     slug: "inventory-orders",
     letter: "B",
     title: "Inventory and orders",
-    status: { label: "Launch + 2 weeks", live: false },
+    status: { label: "Live at launch", live: true },
     flow: ["Catalogue", "Stock check", "Purchase order", "Goods receipt", "Order fulfilled"],
     steps: [
       "Keep items with units, prices and reorder levels in one catalogue.",
@@ -70,13 +70,14 @@ export const DEMOS: readonly Demo[] = [
     automates: "Low-stock flags, purchase order numbering, stock updates on every receipt and dispatch, and pending-order lists.",
     replaces: "The stock register, the closing-balance spreadsheet and phone calls to the godown.",
     solution: "erp",
-    url: `${site.demoBaseUrl}/inventory`,
+    // the same demo app as Demo A: opens the stores on the live site model (Operations View)
+    url: `${site.demoBaseUrl}/inventory/?view=ops`,
   },
   {
     slug: "production-tracking",
     letter: "C",
     title: "Production tracking",
-    status: { label: "Launch + 4 weeks", live: false },
+    status: { label: "Live at launch", live: true },
     flagship: true,
     flow: ["Work order", "Material check", "Work centre", "Stage updates", "Quality check", "Finished goods"],
     steps: [
@@ -92,7 +93,8 @@ export const DEMOS: readonly Demo[] = [
     automates: "Material requirements from the bill of materials, job status from stage updates, late-job flags and finished-goods stock.",
     replaces: "The production whiteboard, the shift register and the end-of-day call to the supervisor.",
     solution: "erp",
-    url: `${site.demoBaseUrl}/production`,
+    // the shop floor needs a manufacturer, so the link picks that industry
+    url: `${site.demoBaseUrl}/production/?industry=manufacturing&view=ops`,
   },
 ];
 

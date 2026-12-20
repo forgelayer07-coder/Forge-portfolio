@@ -1,4 +1,6 @@
 "use client";
+import { isOpsRole } from "@/domain/policy";
+import { OpsOverview } from "./erp/Overview";
 import { motion } from "motion/react";
 import { ArrowRight, Clock, Gauge, Plus, ShieldCheck, Sun, Target, TrendingDown, TrendingUp, TriangleExclamationPoint, Trophy } from "lucide-react";
 import Link from "next/link";
@@ -6,14 +8,14 @@ import { useMemo, useState, type ReactNode } from "react";
 import { fmtDateLong, greeting } from "@/domain/dates";
 import { inr, pct } from "@/domain/money";
 import {
-  METRIC_RULES, approvalsFor, kpis, leaderboard, monthlyTarget, monthlyWon, pipelineByStage, stalledDeals, todayFor, userOf, weeklyNew, weeklyWon, type Scope,
+  METRIC_RULES, approvalsFor, kpis, leaderboard, monthlyTarget, monthlyWon, pipelineByStage, sellers, stalledDeals, todayFor, userOf, weeklyNew, weeklyWon, type Scope,
 } from "@/domain/selectors";
 import { OPEN_STAGES } from "@/domain/stages";
 import type { StageId } from "@/domain/types";
 import { cn } from "@/lib/cn";
 import { useNav } from "@/lib/hooks";
 import { stagger } from "@/lib/motion";
-import { useActor, useBlueprint, useData } from "@/store/crm";
+import { useActor, useBlueprint, useCrm, useData } from "@/store/crm";
 import { useNow, useUi } from "@/store/ui";
 import { HBars, MonthColumns, Sparkline } from "../charts/Charts";
 import { FactRow } from "../features/bits";
@@ -27,7 +29,32 @@ const RAMP: Record<StageId, 1 | 2 | 3 | 4> = { new: 1, contacted: 1, qualified: 
 
 export function DashboardView() {
   const actor = useActor();
-  return <Dashboard key={actor.id} />;
+  const hasErp = useCrm((s) => !!s.data?.erp);
+  if (!hasErp) return <Dashboard key={actor.id} />;
+  return <DashboardSwitch key={actor.id} />;
+}
+
+/** Sales and Operations share the home page (UI plan v2 §11); the operations team lands on Operations */
+function DashboardSwitch() {
+  const actor = useActor();
+  const [tab, setTab] = useState<"sales" | "ops">(isOpsRole(actor.role) ? "ops" : "sales");
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-end gap-3">
+        <span className="hidden text-[12px] text-muted sm:inline">One record from enquiry to cash</span>
+        <Segmented
+          id="home-tab"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "sales", label: "Sales" },
+            { value: "ops", label: "Operations" },
+          ]}
+        />
+      </div>
+      {tab === "sales" ? <Dashboard /> : <OpsOverview />}
+    </div>
+  );
 }
 
 function Dashboard() {
@@ -48,7 +75,7 @@ function Dashboard() {
       k: kpis(data, now, ownerId),
       months,
       // the target is set for the team; a person sees an equal share of it
-      target: ownerId ? Math.round(monthlyTarget(teamMonths) / Math.max(1, data.users.filter((u) => u.role !== "ops").length)) : monthlyTarget(months),
+      target: ownerId ? Math.round(monthlyTarget(teamMonths) / Math.max(1, sellers(data).length)) : monthlyTarget(months),
       newWeeks: weeklyNew(data, now),
       wonWeeks: weeklyWon(data, now),
       stages: pipelineByStage(data, OPEN_STAGES, filter),

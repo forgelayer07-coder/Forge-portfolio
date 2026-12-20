@@ -4,8 +4,9 @@ import * as D from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowRight, Building, ChartColumn, FileText, Inbox, Keyboard, LayoutDashboard, Moon, Package, Plus, Repeat, RotateCcw, ScrollText, Search,
-  Settings, ShieldCheck, SquareKanban, Sun, UserRound,
+  ArrowRight, Boxes, Building, ChartColumn, ClipboardCheck, Cog, Cuboid, Factory, FileCode, FileText, Inbox, Keyboard, Landmark, LayoutDashboard,
+  LayoutGrid, Moon, Package, PackageOpen, Plus, ReceiptText, Repeat, RotateCcw, ScrollText, Search, Settings, ShieldCheck, ShoppingBag,
+  SquareKanban, Sun, Truck, UserRound, Warehouse,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -45,7 +46,8 @@ export function CommandPalette() {
   const data = useData();
   const bp = useBlueprint();
   const router = useRouter();
-  const { openDeal, openAccount, openQuote } = useNav();
+  const { openDeal, openAccount, openQuote, openDoc, openItem } = useNav();
+  const erp = data.erp;
   const theme = useTheme();
   const v = bp.vocab;
 
@@ -80,7 +82,7 @@ export function CommandPalette() {
                       <Search className="size-[18px] text-muted" />
                       <Command.Input
                         autoFocus
-                        placeholder={`Search ${v.deals.toLowerCase()}, ${v.accounts.toLowerCase()}, ${v.quotes.toLowerCase()} or type a command…`}
+                        placeholder={erp ? `Search ${v.deals.toLowerCase()}, ${v.accounts.toLowerCase()}, orders, stock or type a command…` : `Search ${v.deals.toLowerCase()}, ${v.accounts.toLowerCase()}, ${v.quotes.toLowerCase()} or type a command…`}
                         className="h-14 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
                       />
                       <Kbd>Esc</Kbd>
@@ -113,6 +115,17 @@ export function CommandPalette() {
                           ["/products/", v.products, Package, ""],
                           ["/settings/", "Settings", Settings, ""],
                           ["/audit/", "Audit log", ScrollText, ""],
+                          ...(erp
+                            ? [
+                                ["/operations/", "Operations overview", LayoutGrid, "G O"],
+                                ["/orders/", "Sales orders", ShoppingBag, ""],
+                                ["/inventory/", "Stores", Warehouse, "G S"],
+                                ["/purchase/", "Purchase", PackageOpen, ""],
+                                ...(erp.boms.length ? [["/production/", "Shop floor", Factory, "G F"], ["/quality/", "Quality", ClipboardCheck, ""]] : []),
+                                ["/dispatch/", "Dispatch", Truck, "G X"],
+                                ["/billing/", "Billing", Landmark, "G B"],
+                              ]
+                            : []),
                         ].map(([href, label, Icon, keys]) => {
                           const I = Icon as typeof Sun;
                           return (
@@ -163,6 +176,55 @@ export function CommandPalette() {
                           </Item>
                         ))}
                       </Command.Group>
+
+                      {erp && (
+                        <Command.Group heading="Operations" className={group}>
+                          <Item value="operations view 3d site model plant" icon={<Cuboid />} hint={<Kbd>V</Kbd>} onSelect={run(() => { useUi.getState().setView("ops"); router.push("/operations/"); })}>
+                            Open the Operations View (site model)
+                          </Item>
+                          <Item value="raise purchase order buy" icon={<PackageOpen />} onSelect={run(() => useUi.getState().open({ type: "buy", itemIds: [] }))}>
+                            Raise a purchase order
+                          </Item>
+                          <Item value="export invoices tally xml" icon={<FileCode />} onSelect={run(() => useUi.getState().open({ type: "tally" }))}>
+                            Export invoices to Tally
+                          </Item>
+                          {[...erp.salesOrders].reverse().map((so) => (
+                            <Item key={so.id} value={`order ${so.number} ${accountOf(data, so.accountId)?.name}`} icon={<ShoppingBag />} hint={so.status === "cancelled" ? "cancelled" : undefined} onSelect={run(() => openDoc(so.number))}>
+                              <span className="font-mono text-[12.5px]">{so.number}</span>
+                              <span className="text-muted"> · {accountOf(data, so.accountId)?.name}</span>
+                            </Item>
+                          ))}
+                          {[...erp.workOrders].reverse().slice(0, 30).map((w) => (
+                            <Item key={w.id} value={`work order ${w.number} ${erp.items.find((i) => i.id === w.itemId)?.name}`} icon={<Cog />} hint={w.status.replace("_", " ")} onSelect={run(() => openDoc(w.number))}>
+                              <span className="font-mono text-[12.5px]">{w.number}</span>
+                              <span className="text-muted"> · {w.qty} × {erp.items.find((i) => i.id === w.itemId)?.name}</span>
+                            </Item>
+                          ))}
+                          {[...erp.purchaseOrders].reverse().slice(0, 30).map((p) => (
+                            <Item key={p.id} value={`purchase order ${p.number} ${erp.suppliers.find((x) => x.id === p.supplierId)?.name}`} icon={<PackageOpen />} hint={p.status} onSelect={run(() => openDoc(p.number))}>
+                              <span className="font-mono text-[12.5px]">{p.number}</span>
+                              <span className="text-muted"> · {erp.suppliers.find((x) => x.id === p.supplierId)?.name}</span>
+                            </Item>
+                          ))}
+                          {[...erp.shipments].reverse().slice(0, 30).map((x) => (
+                            <Item key={x.id} value={`shipment ${x.number} ${x.vehicle}`} icon={<Truck />} hint={x.status} onSelect={run(() => openDoc(x.number))}>
+                              <span className="font-mono text-[12.5px]">{x.number}</span>
+                              {x.vehicle && <span className="text-muted"> · {x.vehicle}</span>}
+                            </Item>
+                          ))}
+                          {[...erp.invoices].reverse().slice(0, 40).map((i) => (
+                            <Item key={i.id} value={`invoice ${i.number} ${accountOf(data, i.accountId)?.name}`} icon={<ReceiptText />} onSelect={run(() => openDoc(i.number))}>
+                              <span className="font-mono text-[12.5px]">{i.number}</span>
+                              <span className="text-muted"> · {accountOf(data, i.accountId)?.name}</span>
+                            </Item>
+                          ))}
+                          {erp.items.filter((i) => i.kind !== "service").map((i) => (
+                            <Item key={i.id} value={`item stock ${i.code} ${i.name} ${i.category}`} icon={<Boxes />} hint={i.code} onSelect={run(() => openItem(i.code))}>
+                              {i.name}
+                            </Item>
+                          ))}
+                        </Command.Group>
+                      )}
 
                       <Command.Group heading="Act as" className={group}>
                         {data.users.map((u) => (

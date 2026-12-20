@@ -6,8 +6,9 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { blueprintOf } from "@/domain/blueprints";
-import { execute, type Outcome, type Recipe } from "@/domain/commands";
-import { DEFAULT_ACTOR, generate, rebase } from "@/domain/seed";
+import type { Outcome, Recipe } from "@/domain/commands";
+import { createWorkspace, run, upgrade } from "@/domain/platform";
+import { DEFAULT_ACTOR, rebase } from "@/domain/seed";
 import type { CrmData, Id, IndustryId } from "@/domain/types";
 
 interface Snapshot {
@@ -38,7 +39,7 @@ export const useCrm = create<CrmState>()(
           return { ok: false, problem: { code: "no_workspace", kind: "rule", title: "No workspace", message: "Pick an industry first.", remedy: "Reload the page." } };
         }
         const actor = data.users.find((u) => u.id === actorId) ?? data.users[0];
-        const outcome = execute(data, { actor, now: Date.now(), bp: blueprintOf(data.workspace.industry) }, recipe, input);
+        const outcome = run(data, { actor, now: Date.now(), bp: blueprintOf(data.workspace.industry) }, recipe, input);
         if (outcome.ok && outcome.data !== data) {
           const keep = outcome.done.undoable ? [...get().past.slice(-19), { data, label: outcome.done.message }] : get().past;
           set({ data: outcome.data, past: keep });
@@ -61,18 +62,23 @@ export const useCrm = create<CrmState>()(
         set({ data: restored, past: past.slice(0, -1) });
         return last.label;
       },
-      setup: (industry) => set({ data: generate(industry, Date.now()), past: [], actorId: DEFAULT_ACTOR }),
+      setup: (industry) => set({ data: createWorkspace(industry, Date.now()), past: [], actorId: DEFAULT_ACTOR }),
       reset: () => {
         const d = get().data;
-        set({ data: generate(d?.workspace.industry ?? "manufacturing", Date.now()), past: [] });
+        set({ data: createWorkspace(d?.workspace.industry ?? "manufacturing", Date.now()), past: [] });
       },
       setActor: (id) => set({ actorId: id }),
     }),
     {
       name: "forgelayer-crm",
-      version: 1,
+      // 2: operations (ERP) added alongside the CRM
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ data: s.data, actorId: s.actorId }),
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as { data?: unknown; actorId?: Id };
+        return { actorId: p.actorId ?? DEFAULT_ACTOR, data: upgrade(p.data, version, Date.now()) } as unknown as CrmState;
+      },
       // keep a returning visitor's demo current: shift all dates forward by whole days
       merge: (persisted, current) => {
         const p = persisted as Partial<CrmState> | undefined;

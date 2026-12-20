@@ -16,18 +16,29 @@ import { Button } from "../ui/Button";
 import { Card, PageHeader } from "../ui/Card";
 import { Input, Select } from "../ui/Field";
 
-type Group = "all" | "deal" | "activity" | "quote" | "promise" | "other";
+type Group = "all" | "deal" | "activity" | "quote" | "promise" | "ops" | "other";
+const OPS = new Set(["so", "wo", "qc", "po", "grn", "stock", "ship", "invoice", "payment"]);
 const groupOf = (f: Fact): Group => {
   const g = f.kind.split(".")[0];
-  return g === "deal" || g === "activity" || g === "quote" || g === "promise" ? g : "other";
+  return g === "deal" || g === "activity" || g === "quote" || g === "promise" ? g : OPS.has(g) ? "ops" : "other";
 };
-const TONE: Record<Exclude<Group, "all">, Tone> = { deal: "info", activity: "neutral", quote: "violet", promise: "warn", other: "neutral" };
+const TONE: Record<Exclude<Group, "all">, Tone> = { deal: "info", activity: "neutral", quote: "violet", promise: "warn", ops: "accent", other: "neutral" };
+
+/** Document number behind an operations ledger entry, to open its record */
+function docOf(data: ReturnType<typeof useData>, f: Fact): string | null {
+  const e = data.erp;
+  if (!e) return null;
+  const lists: Record<string, { id: string; number: string }[]> = {
+    so: e.salesOrders, wo: e.workOrders, qc: e.inspections, po: e.purchaseOrders, grn: e.grns, stock: e.adjustments, shipment: e.shipments, invoice: e.invoices, payment: e.receipts,
+  };
+  return lists[f.entity]?.find((x) => x.id === f.entityId)?.number ?? null;
+}
 const PAGE = 60;
 
 export function AuditView() {
   const data = useData();
   const bp = useBlueprint();
-  const { openDeal } = useNav();
+  const { openDeal, openDoc } = useNav();
   const v = bp.vocab;
   const [group, setGroup] = useState<Group>("all");
   const [who, setWho] = useState("all");
@@ -64,6 +75,7 @@ export function AuditView() {
               { value: "activity", label: "Activities", count: count("activity") },
               { value: "quote", label: v.quotes, count: count("quote") },
               { value: "promise", label: "Promises", count: count("promise") },
+              ...(data.erp ? [{ value: "ops" as Group, label: "Operations", count: count("ops") }] : []),
             ]}
           />
           <Select aria-label="Who" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-auto min-w-[160px] text-[13px]">
@@ -118,10 +130,16 @@ export function AuditView() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="text-ink">{f.summary}</span>
-                      {f.dealId && (
-                        <button onClick={() => openDeal(f.dealId!)} className="ml-2 text-[12px] font-medium text-accent hover:underline">
+                      {g === "ops" && docOf(data, f) ? (
+                        <button onClick={() => openDoc(docOf(data, f)!)} className="ml-2 text-[12px] font-medium text-accent hover:underline">
                           Open
                         </button>
+                      ) : (
+                        f.dealId && (
+                          <button onClick={() => openDeal(f.dealId!)} className="ml-2 text-[12px] font-medium text-accent hover:underline">
+                            Open
+                          </button>
+                        )
                       )}
                     </span>
                     <Badge tone={g === "all" ? "neutral" : TONE[g]} className={cn("hidden shrink-0 font-mono text-[10.5px] sm:inline-flex")}>
