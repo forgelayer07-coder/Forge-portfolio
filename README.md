@@ -42,9 +42,9 @@ styles/                   site.css (ported from the prototype) + scenes / pages 
 functions/api/enquiry.ts  Cloudflare Pages Function: validates and emails enquiries via Resend
 ```
 
-## CRM demo app (`crm-demo/`)
+## Demo app (`crm-demo/`): CRM + ERP
 
-The interactive CRM that Demo A links to is a separate Next.js app in `crm-demo/`, with its own
+The interactive demo that Demos A, B and C link to is a separate Next.js app in `crm-demo/`, with its own
 `package.json`, checks and README. It runs entirely in the visitor's browser on fictional data, so it
 deploys as plain static files. The website's own build, lint and type-check ignore that folder.
 
@@ -57,9 +57,10 @@ Deploy it as a **second project** on the same host, from this same repo:
 | Output folder | `out` (Vercel detects it) |
 | Environment variable | `NEXT_PUBLIC_WEBSITE_URL` = this website's address ("Back to website") |
 
-Then set `NEXT_PUBLIC_DEMO_URL` on **this website's** project to the CRM's address and redeploy.
-`?industry=<slug>` opens the CRM in a given industry, using the same slugs as `content/industries.ts`
-(e.g. `/?industry=healthcare`).
+Then set `NEXT_PUBLIC_DEMO_URL` on **this website's** project to the demo's address and redeploy.
+That one setting switches on all three demo buttons: A opens the CRM, B opens the stores and C the shop
+floor (both in the live site model, `?view=ops`). `?industry=<slug>` opens the demo in a given industry,
+using the same slugs as `content/industries.ts` (e.g. `/?industry=healthcare`).
 
 ## 3D notes (for the 3D/animation teammate)
 
@@ -108,7 +109,7 @@ Placeholders still in the code, mostly in `content/site.ts`:
 - [ ] Domain: `site.url` (`https://forgelayer.example`) is used for canonicals, the sitemap and OG URLs
 - [ ] WhatsApp number (`910000000000`), phone, email; then set `contactIsPlaceholder: false` so they appear in the JSON-LD
 - [ ] Booking link (`bookingUrl`, now `/contact/`)
-- [ ] Demo URL: set `NEXT_PUBLIC_DEMO_URL` on the host to the deployed CRM demo (see "CRM demo app" below). Demo A's buttons switch from "Ask for an early look" to "Open demo as guest" automatically.
+- [ ] Demo URL: set `NEXT_PUBLIC_DEMO_URL` on the host to the deployed demo app (see "Demo app" above). The buttons of Demos A, B and C switch from "Ask for an early look" to "Open demo as guest" automatically.
 - [ ] Team: names, photos and LinkedIn links in `content/team.ts`
 - [ ] Privacy and terms (`app/privacy/page.tsx`): draft, have it reviewed
 - [ ] Resend domain verification and the three variables above; send a test enquiry

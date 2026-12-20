@@ -19,6 +19,8 @@ import { Empty } from "../ui/Bits";
 import { Button } from "../ui/Button";
 import { Tip } from "../ui/Menu";
 import { FactRow, QuoteBadge, Section, StageChip } from "./bits";
+import { accountMoney, orderViews } from "@/domain/erp/selectors";
+import { DocChip, OrderTracker, StatusBadge } from "../ops/bits";
 
 export function AccountPanel({ id }: { id: string }) {
   const data = useData();
@@ -101,6 +103,7 @@ export function AccountPanel({ id }: { id: string }) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8">
+        {data.erp && <AccountOrders accountId={account.id} />}
         <Section
           title={`${v.deals} (${deals.length})`}
           action={
@@ -191,5 +194,39 @@ export function AccountPanel({ id }: { id: string }) {
         </Section>
       </div>
     </div>
+  );
+}
+
+/** Orders and money with this customer, from operations */
+function AccountOrders({ accountId }: { accountId: string }) {
+  const data = useData();
+  const now = useNow();
+  const money = useMemo(() => accountMoney(data, accountId, now), [data, accountId, now]);
+  const orders = useMemo(() => orderViews(data, now).filter((v) => v.so.accountId === accountId), [data, accountId, now]);
+  if (!money || !orders.length) return null;
+  return (
+    <Section title={`Orders and money (${orders.length})`}>
+      <div className="mb-2 grid grid-cols-3 gap-2">
+        {[
+          ["Open orders", String(money.openOrders), ""],
+          ["Outstanding", inr(money.outstanding, "compact"), ""],
+          ["Overdue", inr(money.overdue, "compact"), money.overdue ? "text-danger" : ""],
+        ].map(([k, v, tone]) => (
+          <div key={k} className="rounded-xl border border-line bg-surface-2 px-3 py-2">
+            <p className="text-[11px] text-muted">{k}</p>
+            <p className={cn("num text-[14px] font-semibold text-ink", tone)}>{v}</p>
+          </div>
+        ))}
+      </div>
+      <ul className="space-y-1.5">
+        {orders.slice(0, 6).map((v) => (
+          <li key={v.so.id} className="flex items-center gap-2.5 rounded-xl border border-line px-3 py-2">
+            <DocChip number={v.so.number} />
+            <span className="min-w-0 flex-1">{v.so.status === "cancelled" ? <span className="text-[12px] text-muted">Cancelled</span> : <OrderTracker steps={v.steps} variant="compact" />}</span>
+            <StatusBadge s={v.status} />
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }

@@ -1,15 +1,18 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, CheckCheck, Menu as MenuIcon, Moon, Plus, Search, Sun } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Bell, CheckCheck, Cuboid, LayoutList, Menu as MenuIcon, Moon, Plus, Search, Sun } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ago } from "@/domain/dates";
 import { alertsFor } from "@/domain/selectors";
 import { cn } from "@/lib/cn";
 import { useNav, useTheme } from "@/lib/hooks";
 import { applyTheme } from "@/lib/theme";
-import { useActor, useBlueprint, useData } from "@/store/crm";
+import { isOpsRole } from "@/domain/policy";
+import { useActor, useBlueprint, useCrm, useData } from "@/store/crm";
 import { useNow, useUi } from "@/store/ui";
+import { zoneOfPath } from "../ops/bits";
+import { Segmented } from "../ui/Bits";
 import { Button } from "../ui/Button";
 import { Kbd } from "../ui/Field";
 import { Popover, PopoverContent, PopoverTrigger, Tip } from "../ui/Menu";
@@ -96,8 +99,33 @@ function ThemeToggle() {
   );
 }
 
+/** Operations View | Workspace (UI plan v2 §11): same data, one key apart */
+function ViewToggle() {
+  const pathname = usePathname();
+  const view = useUi((s) => s.view);
+  const hasErp = useCrm((s) => !!s.data?.erp);
+  if (!hasErp || !zoneOfPath(pathname)) return null;
+  return (
+    <Tip label="Switch view (V)">
+      <span>
+        <Segmented
+          id="view-toggle"
+          value={view}
+          onChange={(v) => useUi.getState().setView(v)}
+          options={[
+            { value: "ops", label: <><Cuboid /> <span className="hidden md:inline">Operations</span></> },
+            { value: "work", label: <><LayoutList /> <span className="hidden md:inline">Workspace</span></> },
+          ]}
+        />
+      </span>
+    </Tip>
+  );
+}
+
 export function Topbar() {
   const bp = useBlueprint();
+  const actor = useActor();
+  const opsRole = isOpsRole(actor.role);
   const v = bp.vocab;
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
   return (
@@ -123,11 +151,12 @@ export function Topbar() {
         </span>
       </button>
       <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
-        <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-muted xl:inline-flex">
+        <ViewToggle />
+        <span className="mr-1 hidden items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-muted 2xl:inline-flex">
           <span className="size-1.5 animate-pulse rounded-full bg-[var(--viz-1)]" aria-hidden />
           Demo · fictional data
         </span>
-        <Button variant="primary" onClick={() => useUi.getState().open({ type: "enquiry" })} className="max-sm:size-9 max-sm:px-0">
+        <Button variant="primary" onClick={() => useUi.getState().open({ type: "enquiry" })} className={cn("max-sm:size-9 max-sm:px-0", opsRole && "hidden")}>
           <Plus strokeWidth={2.4} />
           <span className="hidden sm:inline">New {v.enquiry.toLowerCase()}</span>
         </Button>

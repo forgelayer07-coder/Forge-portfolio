@@ -3,12 +3,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import {
-  Building, ChartColumn, ChevronsUpDown, ExternalLink, FileText, Inbox, LayoutDashboard, Package, RotateCcw, ScrollText, Settings,
-  ShieldCheck, SquareKanban, Sun, Repeat, Check,
+  Building, ChartColumn, ChevronsUpDown, ClipboardCheck, ExternalLink, Factory, FileText, Inbox, Landmark, LayoutDashboard, LayoutGrid,
+  Package, PackageOpen, RotateCcw, ScrollText, Settings, ShieldCheck, ShoppingBag, SquareKanban, Sun, Repeat, Check, Truck, Warehouse,
 } from "lucide-react";
 import { useMemo } from "react";
-import { DISCOUNT_LIMIT, ROLE_LABEL } from "@/domain/policy";
+import { DISCOUNT_LIMIT, ROLE_LABEL, ROLE_SUMMARY, isOpsRole, isSeller } from "@/domain/policy";
 import { approvalsFor, todayFor } from "@/domain/selectors";
+import { erpOf } from "@/domain/erp/config";
+import { dispatchQueues, opsKpis, opsTasksFor, productionBoard, qcRows } from "@/domain/erp/selectors";
 import { WEBSITE_URL } from "@/lib/config";
 import { INDUSTRY_ICON } from "@/lib/icons";
 import { cn } from "@/lib/cn";
@@ -18,7 +20,7 @@ import { useNow, useUi } from "@/store/ui";
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Tip } from "../ui/Menu";
 
-function Logo({ compact }: { compact?: boolean }) {
+function Logo({ compact, erp }: { compact?: boolean; erp?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
@@ -29,7 +31,7 @@ function Logo({ compact }: { compact?: boolean }) {
       </svg>
       <div className={cn("min-w-0 leading-none", compact && "lg:block hidden")}>
         <div className="display text-[15px] font-semibold text-nav-ink">
-          ForgeLayer <span className="text-brand">CRM</span>
+          ForgeLayer <span className="text-brand">{erp ? "CRM + ERP" : "CRM"}</span>
         </div>
         <div className="mt-1 text-[10.5px] font-medium tracking-[0.08em] text-nav-muted uppercase">Live demo</div>
       </div>
@@ -48,14 +50,28 @@ export function Sidebar({ mobile, onNavigate }: { mobile?: boolean; onNavigate?:
   const v = bp.vocab;
   const IndustryIcon = INDUSTRY_ICON[bp.id];
 
+  const cfg = erpOf(data.workspace.industry);
   const counts = useMemo(() => {
     const t = todayFor(data, actor, now);
+    const ops = data.erp ? opsTasksFor(data, actor, now) : [];
+    const k = data.erp ? opsKpis(data, now) : null;
+    const q = data.erp ? dispatchQueues(data, now) : null;
+    const board = data.erp && cfg?.make ? productionBoard(data, now) : null;
     return {
-      today: t.overdue.length + t.today.length,
+      today: t.overdue.length + t.today.length + ops.length,
       leads: data.deals.filter((d) => d.stage === "new").length,
-      approvals: approvalsFor(data, actor).length,
+      approvals: approvalsFor(data, actor).length + (actor.role === "owner" && k ? k.approvals : 0),
+      late: k?.late ?? 0,
+      short: k?.shortages ?? 0,
+      receive: ops.filter((x) => x.id.startsWith("receive:")).length,
+      buy: ops.filter((x) => x.id.startsWith("buy:")).length,
+      floor: board ? board.ready.length : 0,
+      qc: data.erp && cfg?.make ? qcRows(data).pending.length : 0,
+      packed: q?.packed.length ?? 0,
+      overdue: k?.overdueCount ?? 0,
     };
-  }, [data, actor, now]);
+  }, [data, actor, now, cfg]);
+  const mine = (roles: string[]) => roles.includes(actor.role);
 
   const groups = [
     { label: "Home", items: [
@@ -69,6 +85,27 @@ export function Sidebar({ mobile, onNavigate }: { mobile?: boolean; onNavigate?:
       { href: "/approvals/", label: "Approvals", icon: ShieldCheck, badge: counts.approvals, hot: counts.approvals > 0 },
     ] },
     { label: "Relationships", items: [{ href: "/customers/", label: v.accounts, icon: Building }] },
+    ...(data.erp && cfg
+      ? [
+          {
+            label: "Operations",
+            items: [
+              { href: "/operations/", label: "Overview", icon: LayoutGrid },
+              { href: "/orders/", label: "Sales orders", icon: ShoppingBag, badge: counts.late, hot: counts.late > 0 && mine(["owner", "manager"]) },
+              { href: "/inventory/", label: "Stores", icon: Warehouse, badge: counts.short + counts.receive, hot: counts.receive > 0 && mine(["store"]) },
+              { href: "/purchase/", label: "Purchase", icon: PackageOpen, badge: counts.buy, hot: counts.buy > 0 && mine(["purchase"]) },
+              ...(cfg.make
+                ? [
+                    { href: "/production/", label: "Shop floor", icon: Factory, badge: counts.floor, hot: counts.floor > 0 && mine(["production"]) },
+                    { href: "/quality/", label: "Quality", icon: ClipboardCheck, badge: counts.qc, hot: counts.qc > 0 && mine(["qc"]) },
+                  ]
+                : []),
+              { href: "/dispatch/", label: "Dispatch", icon: Truck, badge: counts.packed, hot: counts.packed > 0 && mine(["accounts"]) },
+              { href: "/billing/", label: "Billing", icon: Landmark, badge: counts.overdue, hot: counts.overdue > 0 && mine(["accounts"]) },
+            ],
+          },
+        ]
+      : []),
     { label: "Insight", items: [{ href: "/reports/", label: "Reports", icon: ChartColumn }] },
     { label: "Admin", items: [
       { href: "/products/", label: v.products, icon: Package },
@@ -89,7 +126,7 @@ export function Sidebar({ mobile, onNavigate }: { mobile?: boolean; onNavigate?:
     >
       <div className={cn("flex h-16 items-center px-4", compact && "justify-center lg:justify-start lg:px-5")}>
         <Link href="/" onClick={onNavigate} aria-label="ForgeLayer CRM home">
-          <Logo compact={compact} />
+          <Logo compact={compact} erp={!!data.erp} />
         </Link>
       </div>
 
@@ -190,26 +227,35 @@ export function Sidebar({ mobile, onNavigate }: { mobile?: boolean; onNavigate?:
               <ChevronsUpDown className={cn("size-4 text-nav-muted", compact && "hidden lg:block")} />
             </button>
           </MenuTrigger>
-          <MenuContent align="start" side="top" className="w-[300px]">
-            <MenuLabel>See the CRM as…</MenuLabel>
-            {data.users.map((u) => (
-              <MenuItem
-                key={u.id}
-                className="h-auto py-2"
-                onSelect={() => {
-                  setActor(u.id);
-                  useUi.getState().push({ kind: "info", title: `Now acting as ${u.first}`, detail: `${ROLE_LABEL[u.role]}: ${u.role === "ops" ? "manages products, read-only on deals" : `discounts up to ${DISCOUNT_LIMIT[u.role]}% without approval`}.`, duration: 4000 });
-                }}
-                icon={<Avatar user={u} size="sm" />}
-                hint={u.id === actor.id ? <Check className="size-4 text-accent" /> : undefined}
-              >
-                <span className="block truncate font-medium">{u.name}</span>
-                <span className="block truncate text-[11.5px] text-muted">
-                  {ROLE_LABEL[u.role]}
-                  {u.role !== "ops" && ` · up to ${DISCOUNT_LIMIT[u.role]}%`}
-                </span>
-              </MenuItem>
-            ))}
+          <MenuContent align="start" side="top" className="max-h-[min(560px,80dvh)] w-[300px] overflow-y-auto">
+            {[
+              { label: "Sales team", people: data.users.filter((u) => !isOpsRole(u.role)) },
+              { label: "Operations team", people: data.users.filter((u) => isOpsRole(u.role)) },
+            ]
+              .filter((g) => g.people.length)
+              .map((g) => (
+                <div key={g.label}>
+                  <MenuLabel>{g.label}</MenuLabel>
+                  {g.people.map((u) => (
+                    <MenuItem
+                      key={u.id}
+                      className="h-auto py-2"
+                      onSelect={() => {
+                        setActor(u.id);
+                        useUi.getState().push({ kind: "info", title: `Now acting as ${u.first}`, detail: `${ROLE_LABEL[u.role]}: ${ROLE_SUMMARY[u.role]}.`, duration: 4000 });
+                      }}
+                      icon={<Avatar user={u} size="sm" />}
+                      hint={u.id === actor.id ? <Check className="size-4 text-accent" /> : undefined}
+                    >
+                      <span className="block truncate font-medium">{u.name}</span>
+                      <span className="block truncate text-[11.5px] text-muted">
+                        {ROLE_LABEL[u.role]}
+                        {isSeller(u) && ` · up to ${DISCOUNT_LIMIT[u.role]}%`}
+                      </span>
+                    </MenuItem>
+                  ))}
+                </div>
+              ))}
           </MenuContent>
         </Menu>
       </div>

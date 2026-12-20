@@ -9,7 +9,7 @@ import { produce, type Draft } from "immer";
 import { article, lc, type Blueprint } from "./blueprints";
 import { DAY, HOUR, fmtDate, fyLabel, relDay, fmtTime } from "./dates";
 import { inr, pct } from "./money";
-import { DISCOUNT_LIMIT, ROLE_LABEL, can, editDealProblem, permProblem, type Problem } from "./policy";
+import { DISCOUNT_LIMIT, ROLE_LABEL, can, editDealProblem, isSeller, permProblem, type Problem, type UiIntent } from "./policy";
 import { approvalNeed, fingerprint, quoteNumber, quoteTotals } from "./quote";
 import { CONTACT_TYPES, checkMove, isClosed, isOpen, liveQuote, rank } from "./stages";
 import type {
@@ -35,32 +35,61 @@ export interface Done {
   notice?: Problem;
   /** Don't toast (autosave) */
   silent?: boolean;
+  /** A follow-on to offer on the toast, e.g. "Open SO-2041" after a deal is won */
+  link?: { label: string; intent: UiIntent };
 }
 
 export type Outcome = { ok: true; data: CrmData; done: Done } | { ok: false; problem: Problem };
 
-type D = Draft<CrmData>;
+export type D = Draft<CrmData>;
 export type Recipe<I> = (d: D, ctx: Ctx, input: I) => Done | Problem;
 
-const isProblem = (x: Done | Problem): x is Problem => "code" in x;
+export const isProblem = (x: unknown): x is Problem => !!x && typeof x === "object" && "code" in x;
 
-export function execute<I>(data: CrmData, ctx: Ctx, recipe: Recipe<I>, input: I): Outcome {
+/**
+ * A reaction runs when a matching fact is recorded, inside the same unit of work (in-process domain events): another
+ * module can follow up (a won deal opens a sales order) or veto (an order in production blocks reopening its deal).
+ * A veto returns a Problem and the whole command is rolled back, so modules never end up half-changed.
+ */
+export type Reaction = (d: D, ctx: Ctx, fact: Fact) => { note?: string; link?: Done["link"] } | Problem | void;
+
+/** Upper bound on facts processed by reactions in one command (guards against a reaction loop) */
+const REACTION_BUDGET = 400;
+
+export function execute<I>(data: CrmData, ctx: Ctx, recipe: Recipe<I>, input: I, reactions: readonly Reaction[] = []): Outcome {
   let result: Done | Problem = { message: "" };
   const next = produce(data, (d) => {
+    const from = d.facts.length;
     result = recipe(d, ctx, input);
+    if (isProblem(result) || !reactions.length) return;
+    const notes: string[] = [];
+    let link = result.link;
+    for (let i = from; i < d.facts.length && i < from + REACTION_BUDGET; i++) {
+      for (const react of reactions) {
+        const r = react(d, ctx, d.facts[i] as Fact);
+        if (!r) continue;
+        if (isProblem(r)) {
+          result = r;
+          return;
+        }
+        if (r.note) notes.push(r.note);
+        link ??= r.link;
+      }
+    }
+    if (notes.length || link) result = { ...result, detail: [result.detail, ...notes].filter(Boolean).join(" "), link };
   });
   return isProblem(result) ? { ok: false, problem: result } : { ok: true, data: next, done: result };
 }
 
-// ---------------------------------------------------------------- helpers
+// ---------------------------------------------------------------- helpers (shared with the operations module)
 
-const newId = (d: D, p: string) => `n${p}${d.workspace.seq.id++}`;
+export const newId = (d: D, p: string) => `n${p}${d.workspace.seq.id++}`;
 
-function emit(d: D, ctx: Ctx, f: Omit<Fact, "id" | "at" | "actorId"> & { actorId?: Fact["actorId"] }) {
+export function emit(d: D, ctx: Ctx, f: Omit<Fact, "id" | "at" | "actorId"> & { actorId?: Fact["actorId"] }) {
   d.facts.push({ id: newId(d, "f"), at: ctx.now, actorId: f.actorId ?? ctx.actor.id, ...f });
 }
 
-const missing = (what: string): Problem => ({
+export const missing = (what: string): Problem => ({
   code: "not_found",
   kind: "rule",
   title: `${what} not found`,
@@ -68,7 +97,7 @@ const missing = (what: string): Problem => ({
   remedy: "Refresh the page and try again.",
 });
 
-const invalid = (title: string, message: string, remedy = "Check the highlighted field."): Problem => ({
+export const invalid = (title: string, message: string, remedy = "Check the highlighted field."): Problem => ({
   code: "validation",
   kind: "rule",
   title,
@@ -152,7 +181,7 @@ export function assignOwner(d: CrmData, actor: User, account: Account | undefine
     const o = d.users.find((u) => u.id === manual);
     return { ownerId: manual, reason: manual === actor.id ? `Manual: ${actor.first} took it` : `Manual: assigned to ${o?.first} by ${actor.first}` };
   }
-  if (account && d.users.some((u) => u.id === account.ownerId && u.role !== "ops")) {
+  if (account && d.users.some((u) => u.id === account.ownerId && isSeller(u))) {
     return { ownerId: account.ownerId, reason: `Existing relationship: ${d.users.find((u) => u.id === account.ownerId)?.first} manages ${account.name}` };
   }
   const execs = d.users.filter((u) => u.role === "exec");
@@ -166,8 +195,8 @@ export const createEnquiry: Recipe<NewEnquiry> = (d, ctx, i) => {
   if (!i.title.trim()) return invalid(`Add a short title`, `Say what the ${lc(v.enquiry)} is about, e.g. “${ctx.bp.deals[0].title}”.`);
   if (!i.accountId && !i.accountName.trim()) return invalid(`Add the ${lc(v.account)}`, `Every ${lc(v.enquiry)} belongs to ${article(v.account)} ${lc(v.account)}.`);
   if (!i.contactName.trim()) return invalid("Add a contact person", "Name the person who enquired, so follow-ups go to someone.");
-  if (ctx.actor.role === "ops") {
-    return permProblem(d as CrmData, "perm.ops_create", "Sales operations can't create enquiries", "Enquiries are created by the sales team.", ["exec", "manager"], ctx.actor.id);
+  if (!isSeller(ctx.actor)) {
+    return permProblem(d as CrmData, "perm.ops_create", `${ROLE_LABEL[ctx.actor.role]} can't create ${lc(v.enquiries)}`, `${v.enquiries} are created by the sales team.`, ["exec", "manager"], ctx.actor.id);
   }
 
   let account = i.accountId ? d.accounts.find((a) => a.id === i.accountId) : undefined;
@@ -457,7 +486,7 @@ export const reassign: Recipe<{ dealId: Id; toId: Id; reason: string }> = (d, ct
     return permProblem(d as CrmData, "perm.reassign", "Only a manager can reassign", "Reassigning moves ownership and history, so a sales manager or director does it.", ["manager", "owner"], ctx.actor.id);
   }
   const to = d.users.find((u) => u.id === i.toId);
-  if (!to || to.role === "ops") return invalid("Pick a salesperson", "Only members of the sales team can own deals.");
+  if (!to || !isSeller(to)) return invalid("Pick a salesperson", "Only members of the sales team can own deals.");
   if (deal.ownerId === to.id) return { message: "No change", silent: true };
   const from = d.users.find((u) => u.id === deal.ownerId);
   deal.ownerId = to.id;

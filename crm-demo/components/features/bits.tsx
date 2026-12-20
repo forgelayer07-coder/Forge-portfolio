@@ -2,8 +2,7 @@
 /** Shared CRM pieces: stage chip and stepper, quote status, activity bubble, ledger row, next-step guidance. */
 import { motion } from "motion/react";
 import {
-  ArrowRightLeft, Ban, Check, CircleCheck, FilePen, FileText, Flag, Handshake, Hourglass, Plus, RotateCcw, ShieldCheck, Sparkles, Undo2,
-  UserRound, Zap,
+  ArrowRightLeft, Ban, Check, CircleCheck, FilePen, FileText, Flag, Handshake, Hourglass, Plus, RotateCcw, ShieldCheck, Sparkles, Undo2, UserRound, Zap, ShoppingBag, Unlock, Play, Cog, ClipboardCheck, BadgeCheck, CircleX, PackageOpen, PackageCheck, SlidersHorizontal, Package, Truck, MapPin, ReceiptText, FileCode, IndianRupee, CalendarClock,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { lc, type Blueprint } from "@/domain/blueprints";
@@ -137,6 +136,36 @@ const FACT_ICON: Partial<Record<FactKind, typeof Check>> = {
   "quote.approved": ShieldCheck,
   "quote.rejected": ShieldCheck,
   undo: Undo2,
+  // operations
+  "so.created": ShoppingBag,
+  "so.cancelled": Ban,
+  "so.hold_released": Unlock,
+  "wo.planned": CalendarClock,
+  "wo.started": Play,
+  "wo.stage": Cog,
+  "wo.completed": CircleCheck,
+  "wo.rework": RotateCcw,
+  "wo.cancelled": Ban,
+  "qc.created": ClipboardCheck,
+  "qc.passed": BadgeCheck,
+  "qc.rejected": CircleX,
+  "po.created": PackageOpen,
+  "po.approval_requested": ShieldCheck,
+  "po.approved": ShieldCheck,
+  "po.rejected": ShieldCheck,
+  "po.cancelled": Ban,
+  "grn.received": PackageCheck,
+  "stock.adjust_requested": SlidersHorizontal,
+  "stock.adjusted": SlidersHorizontal,
+  "stock.adjust_rejected": SlidersHorizontal,
+  "ship.packed": Package,
+  "ship.dispatched": Truck,
+  "ship.checkpoint": MapPin,
+  "ship.delivered": MapPin,
+  "invoice.issued": ReceiptText,
+  "invoice.exported": FileCode,
+  "payment.received": IndianRupee,
+  "payment.applied": IndianRupee,
 };
 
 /** One ledger entry in a timeline */
@@ -146,9 +175,9 @@ export function FactRow({ f, data, now, last }: { f: Fact; data: CrmData; now: M
   const actor = !auto && !sys ? userOf(data, f.actorId) : undefined;
   const Icon = f.kind === "activity.logged" ? ACTIVITY_ICON[(data.activities.find((a) => a.id === f.entityId)?.type ?? "note") as ActivityType] : (FACT_ICON[f.kind] ?? Plus);
   const tone =
-    f.kind === "deal.won" || f.kind === "promise.kept" || f.kind === "quote.approved"
+    f.kind === "deal.won" || f.kind === "promise.kept" || f.kind === "quote.approved" || f.kind === "qc.passed" || f.kind === "payment.received" || f.kind === "ship.delivered"
       ? "bg-brand text-on-brand"
-      : f.kind === "deal.lost" || f.kind === "promise.broken" || f.kind === "quote.rejected"
+      : f.kind === "deal.lost" || f.kind === "promise.broken" || f.kind === "quote.rejected" || f.kind === "qc.rejected" || f.kind === "po.rejected"
         ? "bg-danger-soft text-danger"
         : auto
           ? "bg-violet-soft text-violet"

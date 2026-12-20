@@ -1,13 +1,15 @@
 "use client";
 /** Today: the home screen for a salesperson. What is due, what was promised, what needs a decision. */
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarClock, Check, ChevronRight, CircleCheckBig, Flag, PartyPopper, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, CircleCheckBig, Factory, Flag, PartyPopper, ShieldCheck, TriangleExclamationPoint } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { completeActivity, rescheduleActivity, settlePromise, snoozeOptions } from "@/domain/commands";
 import { fmtDateLong, fmtTime, relDay } from "@/domain/dates";
 import { inr } from "@/domain/money";
 import { quoteLabel, quoteTotals } from "@/domain/quote";
 import { accountOf, stalledDeals, todayFor, userOf, type TodayItem } from "@/domain/selectors";
+import { opsTasksFor, type OpsTask } from "@/domain/erp/selectors";
+import { isOpsRole } from "@/domain/policy";
 import type { Commitment, Id } from "@/domain/types";
 import { cn } from "@/lib/cn";
 import { useAct, useNav } from "@/lib/hooks";
@@ -15,6 +17,7 @@ import { stagger } from "@/lib/motion";
 import { useActor, useBlueprint, useData } from "@/store/crm";
 import { useNow } from "@/store/ui";
 import { ActivityBubble } from "../features/bits";
+import { TaskRow as OpsTaskRow } from "../ops/bits";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 import { Segmented } from "../ui/Bits";
@@ -29,7 +32,9 @@ export function TodayView() {
   const now = useNow();
   const t = useMemo(() => todayFor(data, actor, now), [data, actor, now]);
   const stalls = useMemo(() => stalledDeals(data, now, (d) => d.ownerId === actor.id).slice(0, 4), [data, now, actor.id]);
-  const left = t.overdue.length + t.today.length;
+  const ops = useMemo(() => (data.erp ? opsTasksFor(data, actor, now) : []), [data, actor, now]);
+  const opsFirst = isOpsRole(actor.role);
+  const left = t.overdue.length + t.today.length + ops.length;
   const total = left + t.doneToday;
   const progress = total ? t.doneToday / total : 1;
 
@@ -58,13 +63,19 @@ export function TodayView() {
               </div>
             </Card>
           )}
-          <TaskGroup title="Overdue" tone="danger" items={t.overdue} now={now} empty={null} />
-          <TaskGroup title="Today" tone="accent" items={t.today} now={now} empty={t.overdue.length ? null : undefined} />
-          <TaskGroup title="Next 7 days" tone="neutral" items={t.upcoming} now={now} empty={<p className="px-5 pb-5 text-[13px] text-muted">Nothing planned yet for the coming week.</p>} muted />
+          {opsFirst && <OpsGroup tasks={ops} />}
+          {(!opsFirst || t.overdue.length + t.today.length + t.upcoming.length > 0) && (
+            <>
+              <TaskGroup title="Overdue" tone="danger" items={t.overdue} now={now} empty={null} />
+              <TaskGroup title="Today" tone="accent" items={t.today} now={now} empty={t.overdue.length || ops.length ? null : undefined} />
+              <TaskGroup title="Next 7 days" tone="neutral" items={t.upcoming} now={now} empty={<p className="px-5 pb-5 text-[13px] text-muted">Nothing planned yet for the coming week.</p>} muted />
+            </>
+          )}
+          {!opsFirst && <OpsGroup tasks={ops} />}
         </div>
 
         <div className="space-y-5">
-          <PromisesCard ours={t.promisesOurs} theirs={t.promisesTheirs} now={now} />
+          {!opsFirst && <PromisesCard ours={t.promisesOurs} theirs={t.promisesTheirs} now={now} />}
           {(t.approvals.length > 0 || t.myRequests.length > 0) && (
             <motion.div {...stagger(3)}>
               <Card>
@@ -95,6 +106,34 @@ export function TodayView() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Operations work for this person: receive, start, inspect, dispatch, collect… each with its button */
+function OpsGroup({ tasks }: { tasks: OpsTask[] }) {
+  if (!tasks.length) return null;
+  return (
+    <motion.div {...stagger(1)}>
+      <Card>
+        <CardHead
+          icon={<Factory />}
+          title={
+            <span className="flex items-center gap-2">
+              Operations
+              <span className="num rounded-full bg-surface-3 px-1.5 text-[11.5px] font-medium text-muted">{tasks.length}</span>
+            </span>
+          }
+          sub="Orders, stock, the shop floor, dispatch and money, for your role"
+        />
+        <ul className="px-3 pb-3">
+          <AnimatePresence initial={false}>
+            {tasks.map((x) => (
+              <OpsTaskRow key={x.id} t={x} />
+            ))}
+          </AnimatePresence>
+        </ul>
+      </Card>
+    </motion.div>
   );
 }
 

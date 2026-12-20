@@ -8,10 +8,10 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", display: "swap", weight: ["500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: { default: "ForgeLayer CRM · Live demo", template: "%s · ForgeLayer CRM" },
+  title: { default: "ForgeLayer · Live demo (CRM + ERP)", template: "%s · ForgeLayer demo" },
   description:
-    "Interactive demo of ForgeLayer CRM: enquiries, pipeline, GST quotations, approvals and reports, for any industry. Fictional data that runs in your browser.",
-  applicationName: "ForgeLayer CRM",
+    "Interactive demo of ForgeLayer: CRM (enquiries, pipeline, GST quotations, approvals) and ERP (orders, stores, purchase, shop floor, quality, dispatch, billing), with a live site model. Fictional data that runs in your browser.",
+  applicationName: "ForgeLayer",
   // a demo with fictional data: the website is what should rank
   robots: { index: false, follow: true },
   formatDetection: { telephone: false, email: false, address: false },

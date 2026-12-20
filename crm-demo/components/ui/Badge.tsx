@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type Tone = "neutral" | "info" | "ok" | "warn" | "danger" | "violet" | "accent" | "brand";
+export type Tone = "neutral" | "info" | "ok" | "warn" | "danger" | "violet" | "accent" | "brand" | "hold" | "reserved";
 
 const TONE: Record<Tone, string> = {
   neutral: "bg-surface-3 text-ink-2",
@@ -12,6 +12,8 @@ const TONE: Record<Tone, string> = {
   danger: "bg-danger-soft text-danger",
   violet: "bg-violet-soft text-violet",
   brand: "bg-brand text-on-brand",
+  hold: "bg-hold-soft text-hold",
+  reserved: "bg-reserved-soft text-reserved",
 };
 
 export function Badge({

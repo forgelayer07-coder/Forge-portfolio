@@ -139,7 +139,7 @@ const manufacturing: Blueprint = {
     ours: ["Send revised quotation", "Share panel GA drawing", "Arrange site survey", "Share reference installations", "Send commissioning schedule"],
     theirs: ["Send purchase order", "Confirm budget approval", "Share electrical load details", "Share plant layout drawing", "Confirm delivery address"],
   },
-  terms: "Delivery: 4–6 weeks from PO. Payment: 40% advance, balance before dispatch. Warranty: 12 months from commissioning.",
+  terms: "Delivery: 4–6 weeks from PO. Payment: 40% advance with the order, balance within 30 days of delivery. Warranty: 12 months from commissioning.",
 };
 
 const trading: Blueprint = {
@@ -336,7 +336,7 @@ const retail: Blueprint = {
     ours: ["Share catalogue with prices", "Arrange showroom visit", "Confirm delivery date", "Send revised estimate", "Share fabric samples"],
     theirs: ["Confirm room measurements", "Pay booking advance", "Choose fabric colour", "Confirm delivery address", "Approve the estimate"],
   },
-  terms: "Estimate valid for 10 days. 25% advance to confirm. Free delivery and installation within city limits.",
+  terms: "Estimate valid for 10 days. 25% advance to confirm, balance within 7 days of delivery. Free delivery and installation within city limits.",
 };
 
 const healthcare: Blueprint = {

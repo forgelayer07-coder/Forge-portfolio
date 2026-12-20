@@ -30,6 +30,10 @@
   --color-danger-soft: var(--danger-soft);
   --color-violet: var(--violet);
   --color-violet-soft: var(--violet-soft);
+  --color-hold: var(--hold);
+  --color-hold-soft: var(--hold-soft);
+  --color-reserved: var(--reserved);
+  --color-reserved-soft: var(--reserved-soft);
   --color-nav: var(--nav);
   --color-nav-2: var(--nav-2);
   --color-nav-ink: var(--nav-ink);
@@ -81,6 +85,23 @@
     --danger-soft: #fdeded;
     --violet: #6a4ce2;
     --violet-soft: #f1eefd;
+    /* operations status (UI plan v2 §15): QC hold = waiting for inspection; reserved = stock set aside for an order or job */
+    --hold: #0b6f86;
+    --hold-soft: #e3f4f8;
+    --reserved: #4255c2;
+    --reserved-soft: #eceffd;
+    /* site model (Operations View): an architectural white model in daylight */
+    --site-ground: #e6ecf0;
+    --site-grid: rgb(15 23 32 / 0.05);
+    --site-top: #ffffff;
+    --site-left: #e4eaef;
+    --site-right: #d2dae1;
+    --site-line: rgb(15 23 32 / 0.16);
+    --site-floor: #f4f6f8;
+    --site-road: #c9d1d8;
+    --site-tree: #c2d8ae;
+    --site-stock: #9cb0c1;
+    --site-truck: #26323c;
     --nav: #0e1419;
     --nav-2: #151e25;
     --nav-ink: #e6ebef;
@@ -137,6 +158,21 @@
     --danger-soft: rgb(255 100 100 / 0.13);
     --violet: #ab98ff;
     --violet-soft: rgb(150 130 255 / 0.15);
+    --hold: #5fcbe2;
+    --hold-soft: rgb(80 200 225 / 0.13);
+    --reserved: #9eacff;
+    --reserved-soft: rgb(130 145 255 / 0.15);
+    --site-ground: #0e151a;
+    --site-grid: rgb(255 255 255 / 0.04);
+    --site-top: #24323c;
+    --site-left: #1b2730;
+    --site-right: #141e25;
+    --site-line: rgb(255 255 255 / 0.1);
+    --site-floor: #17212a;
+    --site-road: #26323b;
+    --site-tree: #2d4229;
+    --site-stock: #52677a;
+    --site-truck: #0b1014;
     --nav: #070b0e;
     --nav-2: #0d1317;
     --focus: #d6ff5f;
@@ -385,6 +421,23 @@
 }
 .flash-a { animation: fill-flash-a 1.6s ease-out; }
 .flash-b { animation: fill-flash-b 1.6s ease-out; }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .aurora::before,

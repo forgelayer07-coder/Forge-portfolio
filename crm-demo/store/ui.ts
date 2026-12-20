@@ -1,5 +1,5 @@
 "use client";
-/** UI-only state: toasts, dialogs, command palette, celebration, and a ticking clock. Never persisted. */
+/** UI-only state: toasts, dialogs, command palette, celebration, view mode and a ticking clock. Not part of the workspace. */
 import { create } from "zustand";
 import type { Id } from "@/domain/types";
 
@@ -25,7 +25,23 @@ export type Dialog =
   | { type: "reassign"; dealId: Id }
   | { type: "shortcuts" }
   | { type: "reset" }
+  // operations
+  | { type: "buy"; itemIds: Id[] }
+  | { type: "receive"; poId: Id }
+  | { type: "dispatch"; shipmentId: Id }
+  | { type: "deliver"; shipmentId: Id }
+  | { type: "payment"; invoiceId: Id | null; soId?: Id }
+  | { type: "adjust"; itemId: Id }
+  | { type: "decide-adjustment"; adjustmentId: Id }
+  | { type: "release-hold"; soId: Id }
+  | { type: "cancel-so"; soId: Id }
+  | { type: "tally" }
   | null;
+
+/** Operations View (the site model) or Workspace (tables and forms). Same data, one key apart (V). */
+export type ViewMode = "ops" | "work";
+/** What is selected on the site model: a zone, a station, or a document (SO-2041, WO-3009, SH-2041-1…) */
+export type Selection = { kind: "zone" | "station" | "doc"; id: string } | null;
 
 interface UiState {
   toasts: Toast[];
@@ -35,6 +51,8 @@ interface UiState {
   burst: { key: number; x: number; y: number } | null;
   /** Shared clock, updated every 30 s (components read time from here, never Date.now() during render) */
   now: number;
+  view: ViewMode;
+  selection: Selection;
   push: (t: Omit<Toast, "id">) => number;
   dismiss: (id: number) => void;
   open: (d: Dialog) => void;
@@ -43,6 +61,19 @@ interface UiState {
   setNav: (v: boolean) => void;
   celebrate: (x?: number, y?: number) => void;
   tick: () => void;
+  setView: (v: ViewMode) => void;
+  select: (s: Selection) => void;
+}
+
+const VIEW_KEY = "forgelayer-view";
+/** The visitor's last view, if they chose one (first visits start in Operations View, phones in stills) */
+export function savedView(): ViewMode | null {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    return v === "ops" || v === "work" ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 let seq = 0;
@@ -54,6 +85,8 @@ export const useUi = create<UiState>()((set) => ({
   navOpen: false,
   burst: null,
   now: Date.now(),
+  view: "ops",
+  selection: null,
   push: (t) => {
     const id = ++seq;
     set((s) => ({ toasts: [...s.toasts.slice(-3), { ...t, id }] }));
@@ -73,6 +106,15 @@ export const useUi = create<UiState>()((set) => ({
       },
     }),
   tick: () => set({ now: Date.now() }),
+  setView: (view) => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // private mode: the choice lasts for this visit
+    }
+    set({ view });
+  },
+  select: (selection) => set({ selection }),
 }));
 
 export const useNow = () => useUi((s) => s.now);

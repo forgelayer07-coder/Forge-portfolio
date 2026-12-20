@@ -9,17 +9,36 @@ export const ROLE_LABEL: Record<Role, string> = {
   manager: "Sales manager",
   exec: "Sales executive",
   ops: "Sales operations",
+  store: "Store keeper",
+  purchase: "Purchase officer",
+  production: "Production supervisor",
+  qc: "QC inspector",
+  accounts: "Accounts",
 };
 
-/** Highest discount (percent of gross) a role may give without approval. */
-export const DISCOUNT_LIMIT: Record<Role, number> = { exec: 5, manager: 12, ops: 0, owner: 100 };
+/** Highest discount (percent of gross) a role may give without approval. Operations roles don't sell. */
+export const DISCOUNT_LIMIT: Record<Role, number> = {
+  exec: 5, manager: 12, ops: 0, owner: 100, store: 0, purchase: 0, production: 0, qc: 0, accounts: 0,
+};
 
 export const ROLE_SUMMARY: Record<Role, string> = {
-  owner: "Everything, any discount, approves quotations",
+  owner: "Everything, any discount, approves quotations and purchases",
   manager: "Whole team's records, discounts up to 12%, approves quotations",
   exec: "Own records, discounts up to 5%",
   ops: "Products and prices, read-only on deals",
+  store: "Receives goods, packs orders, requests stock adjustments",
+  purchase: "Raises purchase orders, up to ₹2 lakh without approval",
+  production: "Plans and starts work orders, records each station",
+  qc: "Inspects finished batches: pass, rework or scrap",
+  accounts: "Dispatch with invoice and e-way bill, payments, Tally",
 };
+
+/** People who sell and can own a deal. */
+export const SALES_ROLES: readonly Role[] = ["owner", "manager", "exec"];
+export const isSeller = (u: Pick<User, "role">) => SALES_ROLES.includes(u.role);
+/** Operations (ERP) roles */
+export const OPS_ROLES: readonly Role[] = ["store", "purchase", "production", "qc", "accounts"];
+export const isOpsRole = (r: Role) => OPS_ROLES.includes(r);
 
 /** Something the UI can do to fix a problem, attached to a notice as a button. */
 export type UiIntent =
@@ -29,7 +48,27 @@ export type UiIntent =
   | { type: "open-quote"; quoteId: Id }
   | { type: "open-deal"; dealId: Id }
   | { type: "lost-reason"; dealId: Id }
-  | { type: "switch-user"; userId: Id };
+  | { type: "switch-user"; userId: Id }
+  // operations
+  | { type: "open-so"; soId: Id }
+  | { type: "open-wo"; woId: Id }
+  | { type: "open-po"; poId: Id }
+  | { type: "open-item"; itemId: Id }
+  | { type: "open-shipment"; shipmentId: Id }
+  | { type: "open-invoice"; invoiceId: Id }
+  | { type: "receive"; poId: Id }
+  | { type: "buy"; itemIds: Id[] }
+  | { type: "release-hold"; soId: Id }
+  | { type: "record-payment"; invoiceId: Id }
+  | { type: "start-wo"; woId: Id }
+  | { type: "record-stage"; woId: Id }
+  | { type: "inspect"; inspectionId: Id }
+  | { type: "pack"; soId: Id }
+  | { type: "dispatch"; shipmentId: Id }
+  | { type: "deliver"; shipmentId: Id }
+  | { type: "advance-shipment"; shipmentId: Id }
+  | { type: "decide-adjustment"; adjustmentId: Id }
+  | { type: "export-tally" };
 
 export interface Problem {
   code: string;
@@ -82,8 +121,9 @@ export function permProblem(
 export function editDealProblem(data: CrmData, actor: User, deal: Deal, noun: string): Problem | null {
   if (can.editDeal(actor, deal)) return null;
   const owner = data.users.find((u) => u.id === deal.ownerId);
-  if (actor.role === "ops") {
-    return permProblem(data, "perm.ops_readonly", "Read-only for sales operations", `Sales operations can view ${noun}s but not change them.`, ["manager", "owner"], actor.id);
+  if (!isSeller(actor)) {
+    const who = ROLE_LABEL[actor.role];
+    return permProblem(data, "perm.ops_readonly", `Read-only for ${who.toLowerCase()}`, `${who} can view ${noun}s but not change them. The sales team owns them.`, ["manager", "owner"], actor.id);
   }
   return permProblem(
     data,

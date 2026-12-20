@@ -5,7 +5,10 @@ import { ArrowUpRight, Check, Database, Moon, Palette, Repeat, RotateCcw, Shield
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BLUEPRINTS, INDUSTRY_ORDER, lc } from "@/domain/blueprints";
-import { DISCOUNT_LIMIT, ROLE_LABEL, ROLE_SUMMARY } from "@/domain/policy";
+import { DISCOUNT_LIMIT, ROLE_LABEL, ROLE_SUMMARY, isOpsRole } from "@/domain/policy";
+import { erpOf } from "@/domain/erp/config";
+import { inr } from "@/domain/money";
+import { EWAY_LIMIT } from "@/domain/erp/docs";
 import { PROBABILITY, STAGE_ORDER, STALL_DAYS } from "@/domain/stages";
 import type { IndustryId, StageId } from "@/domain/types";
 import { WEBSITE_URL } from "@/lib/config";
@@ -80,6 +83,7 @@ export function SettingsView() {
                   </span>
                   <span className="mt-2.5 block text-[13.5px] font-semibold text-ink">{b.name}</span>
                   <span className="block truncate text-[12px] text-muted">{b.company.short}</span>
+                  <span className="mt-1 block truncate text-[11px] font-medium text-faint">{erpOf(id) ? (erpOf(id)!.make ? "CRM + full ERP" : "CRM + stock, dispatch, billing") : "CRM"}</span>
                   {on && (
                     <Badge tone="accent" className="absolute top-3 right-3" icon={<Check />}>
                       Current
@@ -132,7 +136,11 @@ export function SettingsView() {
                       {ROLE_LABEL[u.role]}: {ROLE_SUMMARY[u.role]}
                     </p>
                   </div>
-                  <Badge tone={u.role === "owner" ? "accent" : u.role === "ops" ? "neutral" : "info"}>{u.role === "owner" ? "Any %" : `${DISCOUNT_LIMIT[u.role]}%`}</Badge>
+                  {isOpsRole(u.role) ? (
+                    <Badge tone="hold">Operations</Badge>
+                  ) : (
+                    <Badge tone={u.role === "owner" ? "accent" : u.role === "ops" ? "neutral" : "info"}>{u.role === "owner" ? "Any %" : u.role === "ops" ? "Products" : `${DISCOUNT_LIMIT[u.role]}%`}</Badge>
+                  )}
                   {u.id === actor.id ? (
                     <Badge tone="accent">You</Badge>
                   ) : (
@@ -198,6 +206,8 @@ export function SettingsView() {
         </motion.section>
       </div>
 
+      <OpsRules />
+
       <Modal
         open={!!pending}
         onClose={() => setPending(null)}
@@ -230,5 +240,39 @@ export function SettingsView() {
         )}
       </Modal>
     </div>
+  );
+}
+
+/** The operations rules the core enforces, written out (every one also explains itself when it blocks an action) */
+function OpsRules() {
+  const data = useData();
+  const cfg = erpOf(data.workspace.industry);
+  if (!data.erp || !cfg) return null;
+  const rules = [
+    ["Stock", "On hand is the sum of the stock ledger; nobody types it in. Stock can never go below zero, and corrections need the director."],
+    ["Purchase", `Up to ${inr(cfg.purchaseLimit * 100, "compact")} the purchase officer orders alone; above that the director approves. Goods are received only against an approved order, never more than ordered.`],
+    ...(cfg.make
+      ? [
+          ["Production", "A job starts only when all its material is reserved; starting it issues the material. Stations are recorded in order."],
+          ["Quality", "Only the QC inspector decides. A batch with a failed check never reaches finished goods: it goes back for rework or to scrap."],
+        ]
+      : []),
+    ["Dispatch", `The GST invoice is raised as the goods leave; above ${inr(EWAY_LIMIT, "compact")} an e-way bill (simulated) goes with it. Invoices can't be undone.`],
+    ["Credit", `${cfg.advancePct ? `${cfg.advancePct}% advance with the order, ` : ""}${cfg.creditDays} days' credit. A customer with an invoice more than ${cfg.holdAfterDays} days overdue goes on credit hold until it's paid or accounts releases it with a reason.`],
+  ];
+  return (
+    <motion.section id="operations" {...stagger(4)} className="mt-5 scroll-mt-24">
+      <Card>
+        <CardHead icon={<ShieldCheck />} title="Operations rules" sub="Checked by the core on every action, in every view" />
+        <ul className="grid gap-x-6 px-5 pb-4 md:grid-cols-2">
+          {rules.map(([k, v]) => (
+            <li key={k} className="border-b border-line py-2.5 last:border-0 md:[&:nth-last-child(2)]:border-0">
+              <p className="text-[13px] font-semibold text-ink">{k}</p>
+              <p className="text-[12.5px] text-ink-2">{v}</p>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </motion.section>
   );
 }

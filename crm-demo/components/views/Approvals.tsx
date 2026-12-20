@@ -1,7 +1,7 @@
 "use client";
 /** Approvals: discount requests above someone's limit. A decision is pinned to the exact content it saw. */
 import { AnimatePresence, motion } from "motion/react";
-import { Check, CircleCheckBig, CircleX, ShieldCheck, UserRoundCog } from "lucide-react";
+import { Check, CircleCheckBig, CircleX, PackageOpen, ShieldCheck, SlidersHorizontal, UserRoundCog } from "lucide-react";
 import { useState } from "react";
 import { decideApproval } from "@/domain/commands";
 import { ago } from "@/domain/dates";
@@ -9,6 +9,11 @@ import { inr, pct } from "@/domain/money";
 import { DISCOUNT_LIMIT, ROLE_LABEL, can } from "@/domain/policy";
 import { fingerprint, quoteLabel, quoteTotals } from "@/domain/quote";
 import { approvalsFor, pendingApprovals, userOf } from "@/domain/selectors";
+import { decidePurchaseOrder } from "@/domain/erp/commands";
+import { erpOf } from "@/domain/erp/config";
+import { poView } from "@/domain/erp/selectors";
+import { canOps } from "@/domain/erp/policy";
+import { DocChip } from "../ops/bits";
 import type { Quote } from "@/domain/types";
 import { cn } from "@/lib/cn";
 import { useAct, useIntent, useNav } from "@/lib/hooks";
@@ -42,6 +47,7 @@ export function ApprovalsView() {
       />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
+          <OpsApprovals />
           {pending.length === 0 && (
             <Card>
               <Empty icon={<CircleCheckBig />} title="No requests waiting">
@@ -196,6 +202,89 @@ function RequestCard({ q, mayDecide }: { q: Quote; mayDecide: boolean }) {
           Open {bp.vocab.quote.toLowerCase()}
         </Button>
       </div>
+    </Card>
+  );
+}
+
+/** Purchase orders above the purchase officer's limit, and stock corrections: the director decides */
+function OpsApprovals() {
+  const data = useData();
+  const actor = useActor();
+  const now = useNow();
+  const act = useAct();
+  const run = useIntent();
+  const { openDoc } = useNav();
+  const erp = data.erp;
+  const cfg = erpOf(data.workspace.industry);
+  if (!erp || !cfg) return null;
+  const pos = erp.purchaseOrders.filter((p) => p.status === "awaiting").sort((a, b) => a.createdAt - b.createdAt);
+  const adjs = erp.adjustments.filter((a) => a.status === "pending");
+  if (!pos.length && !adjs.length) return null;
+  const may = canOps(actor, "approvePo");
+  return (
+    <Card>
+      <CardHead
+        icon={<PackageOpen />}
+        title="Operations"
+        sub={may ? `${pos.length + adjs.length} waiting for you as director` : `${pos.length + adjs.length} waiting for the director`}
+      />
+      <ul className="space-y-2 px-4 pb-4">
+        {pos.map((p) => {
+          const v = poView(data, p, now);
+          const who = userOf(data, p.approval?.requestedBy ?? p.createdBy);
+          return (
+            <li key={p.id} className="rounded-2xl border border-warn/30 bg-warn-soft/30 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <DocChip number={p.number} />
+                <span className="text-[13.5px] font-semibold text-ink">{v.supplier.name}</span>
+                <Badge tone="warn" className="ml-auto">
+                  {inr(v.value, "compact")} · limit {inr(cfg.purchaseLimit * 100, "compact")}
+                </Badge>
+              </div>
+              <p className="mt-1.5 text-[12.5px] text-ink-2">{v.lines.map((l) => `${l.line.qty} × ${l.item.name}`).join(", ")}</p>
+              <p className="mt-0.5 text-[12px] text-muted">
+                “{p.reason}” · {who?.first}, {ago(p.approval?.requestedAt ?? p.createdAt, now)}
+              </p>
+              <div className="mt-2.5 flex gap-2">
+                {may ? (
+                  <>
+                    <Button size="sm" variant="primary" onClick={() => act(decidePurchaseOrder, { poId: p.id, decision: "approved", comment: "" })}>
+                      <Check /> Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => openDoc(p.number)}>
+                      Decline with a comment…
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => openDoc(p.number)}>
+                    Open
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+        {adjs.map((a) => {
+          const item = erp.items.find((i) => i.id === a.itemId)!;
+          return (
+            <li key={a.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3.5">
+              <SlidersHorizontal className="size-4 text-muted" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-medium text-ink">
+                  {a.number}: {a.qty > 0 ? "+" : ""}
+                  {a.qty} {item.name}
+                </span>
+                <span className="block truncate text-[12px] text-muted">
+                  “{a.reason}” · {userOf(data, a.requestedBy)?.first}
+                </span>
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => run({ type: "decide-adjustment", adjustmentId: a.id })}>
+                Review
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

@@ -53,7 +53,7 @@ export function makeRng(seed: number) {
 }
 type Rng = ReturnType<typeof makeRng>;
 
-const strHash = (s: string) => {
+export const strHash = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
   return h;
@@ -498,7 +498,7 @@ export function generate(industry: IndustryId, now: Millis, seed = 7): CrmData {
   }
 
   return {
-    version: 1,
+    version: 2,
     workspace: {
       industry,
       company: bp.company.name,
@@ -516,6 +516,8 @@ export function generate(industry: IndustryId, now: Millis, seed = 7): CrmData {
     commitments,
     quotes,
     facts: c.facts,
+    // operations history is generated on top of this by domain/erp/seed.ts (see domain/platform.ts)
+    erp: null,
   };
 }
 

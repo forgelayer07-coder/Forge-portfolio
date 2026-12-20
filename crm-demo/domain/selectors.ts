@@ -4,7 +4,7 @@
  */
 import type { Blueprint } from "./blueprints";
 import { DAY, addMonths, daysBetween, endOfDay, fmtMonth, startOfDay, startOfMonth, startOfQuarter } from "./dates";
-import { DISCOUNT_LIMIT, can } from "./policy";
+import { DISCOUNT_LIMIT, can, isSeller } from "./policy";
 import { fingerprint } from "./quote";
 import { OPEN_STAGES, PROBABILITY, STAGE_ORDER, STALL_DAYS, isOpen } from "./stages";
 import type { Account, Activity, Commitment, Contact, CrmData, Deal, Fact, Id, Millis, Product, Quote, StageId, User } from "./types";
@@ -28,7 +28,7 @@ export const dealOf = (d: CrmData, id: Id): Deal | undefined => indexOf(d.deals)
 export const quoteOf = (d: CrmData, id: Id): Quote | undefined => indexOf(d.quotes).get(id);
 
 export const weighted = (deal: Deal) => Math.round((deal.value * PROBABILITY[deal.stage]) / 100);
-export const sellers = (d: CrmData) => d.users.filter((u) => u.role !== "ops");
+export const sellers = (d: CrmData) => d.users.filter(isSeller);
 
 export type Scope = "mine" | "team";
 export const inScope = (deal: Deal, scope: Scope, actorId: Id) => scope === "team" || deal.ownerId === actorId;
