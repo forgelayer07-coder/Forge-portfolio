@@ -137,9 +137,15 @@ export function Demos() {
                   <a className="text-link" href={`/work/${d.slug}/`}>
                     Read the walkthrough →
                   </a>
-                  <a className="text-link" href="/#contact">
-                    Ask for an early look →
-                  </a>
+                  {d.status.live && demoLive ? (
+                    <a className="text-link" href={d.url} target="_blank" rel="noopener">
+                      Open demo as guest →
+                    </a>
+                  ) : (
+                    <a className="text-link" href="/#contact">
+                      Ask for an early look →
+                    </a>
+                  )}
                 </div>
               </div>
             </article>
