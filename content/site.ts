@@ -13,12 +13,10 @@ export const site = {
   locality: "Coimbatore",
   region: "Tamil Nadu",
   country: "IN",
-  /** PLACEHOLDER: WhatsApp number in international format without + (e.g. 9198xxxxxxxx). */
-  whatsapp: "910000000000",
-  /** PLACEHOLDER */
-  phoneDisplay: "+91 00000 00000",
-  /** PLACEHOLDER */
-  phoneHref: "tel:+910000000000",
+  /** WhatsApp number in international format without + */
+  whatsapp: "919994843229",
+  phoneDisplay: "+91 99948 43229",
+  phoneHref: "tel:+919994843229",
   /** Contact email address. */
   email: "forgelayer07@gmail.com",
   /** PLACEHOLDER: booking link (Cal.com, Google Calendar appointment page...). Until then it points at the form. */
@@ -30,7 +28,7 @@ export const site = {
    */
   demoBaseUrl: (process.env.NEXT_PUBLIC_DEMO_URL || "https://demo.forgelayer.example").replace(/\/+$/, ""),
   /** True while contact details above are placeholders: hides phone/email from structured data. */
-  contactIsPlaceholder: true,
+  contactIsPlaceholder: false,
   year: 2026,
 } as const;
 

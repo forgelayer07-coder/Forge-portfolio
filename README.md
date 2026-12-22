@@ -107,7 +107,7 @@ The plan's setup: a private repository, `main` protected, work on feature branch
 Placeholders still in the code, mostly in `content/site.ts`:
 
 - [ ] Domain: `site.url` (`https://forgelayer.example`) is used for canonicals, the sitemap and OG URLs
-- [ ] WhatsApp number (`910000000000`), phone, email; then set `contactIsPlaceholder: false` so they appear in the JSON-LD
+- [x] WhatsApp number, phone and email set (+91 99948 43229, forgelayer07@gmail.com); `contactIsPlaceholder` is `false`, so they appear in the JSON-LD
 - [ ] Booking link (`bookingUrl`, now `/contact/`)
 - [ ] Demo URL: set `NEXT_PUBLIC_DEMO_URL` on the host to the deployed demo app (see "Demo app" above). The buttons of Demos A, B and C switch from "Ask for an early look" to "Open demo as guest" automatically.
 - [ ] Team: names, photos and LinkedIn links in `content/team.ts`
