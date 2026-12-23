@@ -7,6 +7,7 @@
  *   ENQUIRY_FROM     verified sender, e.g. "ForgeLayer website <web@your-domain>"
  *   ALLOWED_ORIGINS  optional, comma-separated (defaults to the site's own origin)
  * Until the three required values are set it answers 503 "not_configured" and the form offers WhatsApp/email.
+ * Vercel uses the same handler through api/enquiry.ts.
  * Validation mirrors components/sections/ContactForm.tsx (same constants).
  */
 import { ENQUIRY_INDUSTRIES, ENQUIRY_LIMITS, PHONE_RE } from "../../content/contact";

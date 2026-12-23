@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Static export for Cloudflare Pages. The only server code is the Pages Function in /functions.
+// Static export. The only server code is the enquiry handler in /functions (Cloudflare Pages), reused by /api (Vercel).
 // cacheComponents and partialPrefetching are not supported with output: 'export', so they stay off.
 const nextConfig: NextConfig = {
   output: "export",

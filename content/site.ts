@@ -4,8 +4,8 @@
  */
 export const site = {
   name: "ForgeLayer",
-  /** PLACEHOLDER: final domain. Used for canonical URLs, sitemap and Open Graph. */
-  url: "https://forgelayer.example",
+  /** The live address, used for canonical URLs, sitemap and Open Graph. Change it when the site gets its own domain. */
+  url: "https://forge-portfolio-one.vercel.app",
   tagline: "Your business, connected.",
   description:
     "ForgeLayer builds ERP, CRM, SaaS and custom software on one tested core, configured to how your business works, for any industry.",

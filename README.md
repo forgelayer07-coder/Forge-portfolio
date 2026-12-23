@@ -39,7 +39,8 @@ components/scenes/        the three visuals: HeroEngineSlot, IndustryEngineSlot,
 components/three/         shared WebGL canvas (Stage), hero view, procedural engine (engineKit.ts)
 lib/                      tiers, motion maths, gear maths, scroll state, SEO helpers, lazy GSAP
 styles/                   site.css (ported from the prototype) + scenes / pages / chrome
-functions/api/enquiry.ts  Cloudflare Pages Function: validates and emails enquiries via Resend
+functions/api/enquiry.ts  enquiry handler: validates and emails enquiries via Resend (Cloudflare Pages Function)
+api/enquiry.ts            the same handler as a Vercel Function
 ```
 
 ## Demo app (`crm-demo/`): CRM + ERP
@@ -87,7 +88,7 @@ The output is plain static files, so any static host works: build command `npm r
 |---|---|
 | Cloudflare Pages | Recommended in the plan. Uses `public/_headers`, and the enquiry form works through `functions/api/enquiry.ts`. |
 | Netlify | Also reads `public/_headers`. The enquiry function is Cloudflare-only: port it to a Netlify Function at `/api/enquiry`, or the form falls back to WhatsApp and email. |
-| Vercel | Detects the static export. Copy the headers into `vercel.json` and port the enquiry function to `/api/enquiry`. |
+| Vercel | The live site runs here. Detects the static export. The enquiry form works through `api/enquiry.ts` (same handler and variables as Cloudflare; redeploy after setting them). `vercel.json` sets the PNG type for OG images; the security headers in `public/_headers` are not applied on Vercel yet. |
 | GitHub Pages | Static files only: no custom headers, no form endpoint. If served from `username.github.io/<repo>`, set `basePath` in `next.config.ts`. |
 
 ## Push to GitHub
@@ -106,7 +107,7 @@ The plan's setup: a private repository, `main` protected, work on feature branch
 
 Placeholders still in the code, mostly in `content/site.ts`:
 
-- [ ] Domain: `site.url` (`https://forgelayer.example`) is used for canonicals, the sitemap and OG URLs
+- [ ] Domain: `site.url` is the Vercel address; change it when the site gets its own domain (canonicals, sitemap and OG URLs use it)
 - [x] WhatsApp number, phone and email set (+91 99948 43229, forgelayer07@gmail.com); `contactIsPlaceholder` is `false`, so they appear in the JSON-LD
 - [ ] Booking link (`bookingUrl`, now `/contact/`)
 - [ ] Demo URL: set `NEXT_PUBLIC_DEMO_URL` on the host to the deployed demo app (see "Demo app" above). The buttons of Demos A, B and C switch from "Ask for an early look" to "Open demo as guest" automatically.
