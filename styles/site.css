@@ -347,6 +347,14 @@ html:not([data-t=full]) .skip-anim { display: none; }
 .sol .text-link { margin-top: auto; position: relative; z-index: 3; }
 .js:not([data-t=calm]) .sol[data-reveal]:not(.in) { transform: rotateX(25deg) translateY(50px); }
 @media (max-width: 1100px) { .sol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Three per row; a short last row (one or two cards) stretches to fill the width instead of leaving a gap */
+@media (min-width: 1101px) {
+  .sol-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .sol { grid-column: span 2; }
+  .sol:nth-last-child(2):nth-child(3n + 1), .sol:last-child:nth-child(3n + 2) { grid-column: span 3; }
+  .sol:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+}
+@media (min-width: 641px) and (max-width: 1100px) { .sol:last-child:nth-child(2n + 1) { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .sol-grid { grid-template-columns: minmax(0, 1fr); } .sol { padding: 24px; } }
 
 /* ==========================================================================

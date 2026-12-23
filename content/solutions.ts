@@ -3,9 +3,9 @@ import type { IconName } from "./icons";
 import type { DemoSlug } from "./demos";
 
 /**
- * Six solutions (plan table). One template renders /solutions/<slug>/:
+ * Eight solutions (the plan's six + AI automation + mobile apps). One template renders /solutions/<slug>/:
  * icon drawing in → the problem (3 points) → what we build (4–6 features) → core modules it uses
- * (mini Connected diagram, those modules lit) → industries it suits → demo link or "Tell us your process" → next solution.
+ * (mini Connected diagram, those modules lit; or the `why` section when set) → industries it suits → demo link or "Tell us your process" → next solution.
  * No invented clients, numbers or results.
  */
 export interface Solution {
@@ -25,6 +25,8 @@ export interface Solution {
   page: {
     /** <title> (site name is appended by the template) */
     title: string;
+    /** Page headline when it should differ from the <title> */
+    heading?: string;
     metaDescription: string;
     intro: string;
     /** Sentence carrying the plan's plain search phrases, used on the page */
@@ -32,6 +34,8 @@ export interface Solution {
     problems: readonly [string, string, string];
     features: ReadonlyArray<{ title: string; text: string }>;
     modules: readonly ModuleKey[];
+    /** Replaces the core-modules section, for services that aren't built from the core modules */
+    why?: { label: string; title: string; text: string; points: ReadonlyArray<{ title: string; text: string }> };
     /** Industry slugs from content/industries.ts; empty = any business */
     industries: readonly string[];
     /** Related concept demos (case-study pages /work/<slug>/) */
@@ -230,6 +234,98 @@ export const SOLUTIONS: readonly Solution[] = [
       modules: ["analytics", "sales", "inventory", "finance"],
       industries: [],
       demos: ["crm-pipeline", "inventory-orders", "production-tracking"],
+    },
+  },
+  {
+    slug: "ai-automation",
+    icon: "ai",
+    name: "AI-Powered Business Automation & Intelligent Engineering",
+    short: "Make the software you already use work smarter, without replacing it.",
+    problem: "You have an ERP, CRM or other software, but people still do the repetitive work around it.",
+    build: "AI-powered workflows, document processing, custom AI agents and integrations around your existing systems.",
+    cta: { label: "Explore AI Solutions", href: "/solutions/ai-automation/" },
+    visual: "Intelligent chip connected to existing systems",
+    page: {
+      title: "AI-powered business automation",
+      heading: "Transform the way your business works.",
+      metaDescription: "AI-powered business automation in Coimbatore: AI workflows, document processing, custom AI agents and integrations that work around the ERP, CRM and software you already use.",
+      intro: "We help businesses eliminate repetitive tasks, streamline complex workflows and unlock new possibilities through artificial intelligence and intelligent software engineering. Whether you already use enterprise software or run on traditional processes, we develop solutions that work around your existing business ecosystem.",
+      searchLine: "AI automation and AI integration for businesses that already run on an ERP, CRM, Tally or spreadsheets.",
+      problems: [
+        "You invested in software, but staff still copy data between it, Excel and WhatsApp.",
+        "Purchase orders, invoices and forms are read and typed in by hand.",
+        "Your systems hold the data, but getting an answer still means asking someone for a report.",
+      ],
+      features: [
+        { title: "AI-powered workflow automation", text: "Workflows that read, sort and route incoming work to the right person." },
+        { title: "Business process automation", text: "Approvals, reminders, updates and hand-offs that move without chasing." },
+        { title: "AI integration with existing software", text: "AI capabilities added around the ERP, CRM or tools you already use." },
+        { title: "Intelligent document processing", text: "Details picked out of purchase orders, invoices and forms, ready for your team to check." },
+        { title: "Data processing and insights", text: "Scattered business data cleaned, combined and turned into useful answers." },
+        { title: "Custom AI agents", text: "Assistants built for one defined job, with clear limits and human approval." },
+        { title: "Application and system integration", text: "Your separate applications connected, so data is entered once." },
+        { title: "Intelligent operational solutions", text: "Tools engineered for the day-to-day problems specific to your operation." },
+      ],
+      modules: [],
+      why: {
+        label: "Why ForgeLayer?",
+        title: "Your existing systems, working smarter",
+        text: "You don't always need another software platform. Sometimes, you need your existing systems to work smarter.",
+        points: [
+          { title: "Identify opportunities", text: "We look at how work moves today and find where manual effort is being lost." },
+          { title: "Engineer the solution", text: "We build around the systems you have, and suggest replacing one only when it makes sense." },
+          { title: "Keep people in control", text: "Your team reviews and approves before important records are changed." },
+        ],
+      },
+      industries: [],
+      demos: [],
+    },
+  },
+  {
+    slug: "mobile-apps",
+    icon: "mobile",
+    name: "Mobile application development",
+    short: "Android and iOS apps for your customers, your team and your products.",
+    problem: "Your customers and field teams work on their phones, but your business systems don't.",
+    build: "Mobile apps designed around real users and connected to your business software.",
+    cta: { label: "Discuss your mobile app idea", href: "/contact/" },
+    visual: "Phone connected to business systems",
+    page: {
+      title: "Mobile application development",
+      heading: "Powerful mobile experiences for your business.",
+      metaDescription: "Mobile application development in Coimbatore: Android, iOS and cross-platform apps for customers, field teams and SaaS products, connected to your business software.",
+      intro: "We design and develop modern, scalable and user-centric mobile applications that connect people, processes and technology. Start a new mobile product, or extend the business software you already use.",
+      searchLine: "Mobile app development for businesses in Coimbatore and across Tamil Nadu, from customer apps to field and sales team apps.",
+      problems: [
+        "Field and sales teams call the office for information, or wait until they are back at a desk.",
+        "Customers have no simple way to order, book or check status from their phone.",
+        "Your software works on a computer, but not where the work actually happens.",
+      ],
+      features: [
+        { title: "Android apps", text: "Apps for the phones and tablets your customers and teams carry." },
+        { title: "iOS apps", text: "Apps for iPhone and iPad, when your users need them." },
+        { title: "Cross-platform apps", text: "One shared codebase for Android and iOS, where that suits the project." },
+        { title: "Enterprise and business apps", text: "Sales, stock, field service, employee and owner dashboard apps." },
+        { title: "SaaS and startup apps", text: "A focused first version to test your idea, or a companion to your platform." },
+        { title: "AI-powered apps", text: "Assistants, document capture and voice features, where they solve a real need." },
+        { title: "API and third-party integrations", text: "Connections to your ERP, CRM, payment gateway and other services." },
+        { title: "Mobile extensions", text: "A mobile front end for the software or website you already run." },
+        { title: "Maintenance and support", text: "Fixes, updates and compatibility changes, as agreed for your app." },
+      ],
+      modules: [],
+      why: {
+        label: "Our approach",
+        title: "A clear process, from idea to release",
+        text: "Platforms, features and support are agreed in writing before development starts, so you know what you are getting.",
+        points: [
+          { title: "Discover and scope", text: "Your users, the problem, the features, and whether you need Android, iOS or both." },
+          { title: "Design and architecture", text: "User journeys and screens to review, with the right technology chosen for the job." },
+          { title: "Develop and test", text: "Built in stages, with functional, security, performance and device testing." },
+          { title: "Release and maintain", text: "Production builds, the agreed app store submissions and ongoing support." },
+        ],
+      },
+      industries: [],
+      demos: [],
     },
   },
 ];
