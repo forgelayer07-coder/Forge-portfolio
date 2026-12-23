@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
   return pageMetadata({ title: s.page.title, description: s.page.metaDescription, path: `/solutions/${s.slug}/` });
 }
 
-/** One template, six pages (plan): icon → problem → what we build → modules → industries → demo or "Tell us your process" → next. */
+/** One template for every solution: icon → problem → what we build → modules (or the `why` section) → industries → demo or "Tell us your process" → next. */
 export default async function SolutionPage({ params }: Props) {
   const s = solutionBySlug((await params).slug);
   if (!s) notFound();
@@ -41,7 +41,7 @@ export default async function SolutionPage({ params }: Props) {
       <PageHero
         crumbs={crumbs}
         label={s.name}
-        title={p.title}
+        title={p.heading ?? p.title}
         lead={p.intro}
         icon={
           <span className="page-icon" data-inview="">
@@ -82,7 +82,7 @@ export default async function SolutionPage({ params }: Props) {
           <h2 id="build-h" className="h2 page-h2" data-reveal="">
             {s.build}
           </h2>
-          <div className="feat-grid">
+          <div className={p.features.length === 8 ? "feat-grid feat-grid-4" : "feat-grid"}>
             {p.features.map((f, i) => (
               <article key={f.title} className="feat tilt spot" data-reveal="" style={{ "--i": i } as CSSProperties}>
                 <span className="feat-n">{String(i + 1).padStart(2, "0")}</span>
@@ -94,6 +94,31 @@ export default async function SolutionPage({ params }: Props) {
         </div>
       </section>
 
+      {p.why ? (
+        <section className="section page-sec" aria-labelledby="why-h">
+          <div className="wrap mod-split">
+            <div>
+              <p className="label">{p.why.label}</p>
+              <h2 id="why-h" className="h2 page-h2" data-reveal="">
+                {p.why.title}
+              </h2>
+              <p className="lead" data-reveal="">
+                {p.why.text}
+              </p>
+            </div>
+            <ul className="mod-list mod-list-plain">
+              {p.why.points.map((w) => (
+                <li key={w.title} data-reveal="">
+                  <span>
+                    <b>{w.title}</b>
+                    {w.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : (
       <section className="section page-sec" aria-labelledby="modules-h">
         <div className="wrap mod-split">
           <div>
@@ -119,6 +144,7 @@ export default async function SolutionPage({ params }: Props) {
           <ModuleDiagram lit={p.modules} />
         </div>
       </section>
+      )}
 
       <section className="section page-sec" aria-labelledby="fit-h">
         <div className="wrap fit-grid">

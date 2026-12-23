@@ -22,6 +22,7 @@
 
 .feat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .feat { position: relative; padding: 28px 24px; border-radius: var(--radius); background: var(--ink-900); border: 1px solid var(--ink-800); }
+@media (min-width: 1101px) { .feat-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .feat-n { display: block; margin-bottom: 28px; font: 600 14px/1 var(--f-head); color: var(--signal); font-variant-numeric: tabular-nums; }
 .feat h3 { font-size: var(--t-h3); line-height: 1.2; font-weight: 600; margin-bottom: 10px; }
 .feat p { font-size: 15px; }
@@ -30,6 +31,7 @@
 .mod-split .lead { margin-bottom: 28px; }
 .mod-list { display: grid; gap: 10px; }
 .mod-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px; border-radius: 12px; background: var(--ink-900); border: 1px solid var(--ink-800); font-size: 15px; }
+.mod-list-plain li { grid-template-columns: minmax(0, 1fr); padding: 20px 24px; }
 .mod-list svg { width: 24px; height: 24px; fill: none; stroke: var(--signal); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px; }
 .mod-list b { display: block; color: var(--paper-50); font: 600 16px/1.3 var(--f-head); margin-bottom: 2px; }
 
