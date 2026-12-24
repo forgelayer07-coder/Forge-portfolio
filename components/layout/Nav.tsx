@@ -103,7 +103,7 @@ export function Nav() {
             ))}
           </nav>
           <div className="nav-cta">
-            <a className="btn btn-ghost btn-sm wa-link" href={waLink()} target="_blank" rel="noopener">
+            <a className="btn btn-ghost btn-sm wa-link" href={waLink()} target="_blank" rel="noopener" aria-label="WhatsApp">
               <Icon name="whatsapp" className="ico" />
               <span>WhatsApp</span>
             </a>

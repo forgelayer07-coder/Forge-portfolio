@@ -11,7 +11,7 @@ export function Footer() {
           <p>Your business, connected. ERP, CRM, SaaS and custom software for growing businesses in Tamil Nadu and beyond.</p>
         </div>
         <div>
-          <h4>Explore</h4>
+          <h2>Explore</h2>
           {FOOTER_EXPLORE.map((l) => (
             <a key={l.href} href={l.href}>
               {l.label}
@@ -19,7 +19,7 @@ export function Footer() {
           ))}
         </div>
         <div>
-          <h4>Contact</h4>
+          <h2>Contact</h2>
           <a href={waLink()} target="_blank" rel="noopener">
             WhatsApp
           </a>
@@ -27,7 +27,7 @@ export function Footer() {
           <span>{site.location}</span>
         </div>
         <div>
-          <h4>Legal</h4>
+          <h2>Legal</h2>
           {FOOTER_LEGAL.map((l) => (
             <Link key={l.href} href={l.href}>
               {l.label}
